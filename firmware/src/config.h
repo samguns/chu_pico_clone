@@ -28,7 +28,7 @@ typedef struct __attribute__((packed)) {
         uint8_t pitch;
     } tof;
     struct {
-        int8_t filter;
+        uint8_t filter; // FFI[6..7], SFI[4..5], ESI[0..2]; bit 3 reserved.
         int8_t global;
         uint8_t debounce_touch;
         uint8_t debounce_release;        

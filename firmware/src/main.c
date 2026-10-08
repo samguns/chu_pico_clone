@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "pico/stdio.h"
 #include "pico/stdlib.h"
@@ -42,7 +43,7 @@ struct __attribute__((packed)) {
     uint8_t  HAT;    // HAT switch; one nibble w/ unused nibble
     uint32_t axis;  // slider touch data
     uint8_t  VendorSpec;
-} hid_joy;
+} hid_joy, sent_hid_joy;
 
 struct __attribute__((packed)) {
     uint8_t modifier;
@@ -51,16 +52,28 @@ struct __attribute__((packed)) {
 
 void report_usb_hid()
 {
-    if (tud_hid_ready()) {
-        hid_joy.HAT = 0;
-        hid_joy.VendorSpec = 0;
-        if (chu_cfg->hid.joy) {
-            tud_hid_n_report(0x00, REPORT_ID_JOYSTICK, &hid_joy, sizeof(hid_joy));
+    // Refresh unchanged state after 2.5 ms; failed submissions remain due.
+    static uint64_t next_joy_time = 0;
+    static uint64_t next_nkro_time = 0;
+    const uint64_t refresh_us = 2500;
+    uint64_t now = time_us_64();
+
+    hid_joy.HAT = 0;
+    hid_joy.VendorSpec = 0;
+    if (chu_cfg->hid.joy && tud_hid_n_ready(0x00) &&
+        ((memcmp(&hid_joy, &sent_hid_joy, sizeof(hid_joy)) != 0) ||
+         (now >= next_joy_time))) {
+        if (tud_hid_n_report(0x00, REPORT_ID_JOYSTICK, &hid_joy, sizeof(hid_joy))) {
+            sent_hid_joy = hid_joy;
+            next_joy_time = time_us_64() + refresh_us;
         }
-        if (chu_cfg->hid.nkro &&
-            (memcmp(&hid_nkro, &sent_hid_nkro, sizeof(hid_nkro)) != 0)) {
+    }
+    if (chu_cfg->hid.nkro && tud_hid_n_ready(0x02) &&
+        ((memcmp(&hid_nkro, &sent_hid_nkro, sizeof(hid_nkro)) != 0) ||
+         (now >= next_nkro_time))) {
+        if (tud_hid_n_report(0x02, 0, &hid_nkro, sizeof(hid_nkro))) {
             sent_hid_nkro = hid_nkro;
-            tud_hid_n_report(0x02, 0, &sent_hid_nkro, sizeof(sent_hid_nkro));
+            next_nkro_time = time_us_64() + refresh_us;
         }
     }
 }
@@ -188,6 +201,7 @@ static void core1_loop()
 
 static void core0_loop()
 {
+    uint64_t next_frame = time_us_64();
     while(1) {
         tud_task();
 
@@ -203,6 +217,14 @@ static void core0_loop()
         gen_joy_report();
         gen_nkro_report();
         report_usb_hid();
+
+        next_frame += 1000;
+        uint64_t now = time_us_64();
+        if (now > next_frame) {
+            // Skip missed frames instead of running catch-up scans in a burst.
+            next_frame = now;
+        }
+        sleep_until(from_us_since_boot(next_frame));
     }
 }
 
