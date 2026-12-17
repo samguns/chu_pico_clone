@@ -104,7 +104,7 @@ typedef enum {
 } vcselPeriodType;
 
 void vl53l0x_init(i2c_inst_t *i2c_port, uint8_t i2c_addr);
-bool vl53l0x_is_present();
+bool vl53l0x_is_present(int index);
 bool vl53l0x_init_tof(int index);
 
 bool setSignalRateLimit(float limit_Mcps);
@@ -120,7 +120,6 @@ void vl53l0x_start_continuous(int index);
 void vl53l0x_stop_continuous(int index);
 
 uint16_t readRangeContinuousMillimeters(int index);
-uint16_t readRangeSingleMillimeters(int index);
 
 // TCC: Target CentreCheck
 // MSRC: Minimum Signal Rate Check

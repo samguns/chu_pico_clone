@@ -27,6 +27,11 @@
 #include "nfc.h"
 
 #include "board_defs.h"
+#include "diagnostics.h"
+
+loop_stats_t loop_stats;
+loop_histogram_t loop_histogram;
+device_stats_t devices[DEVICE_COUNT];
 #include "save.h"
 #include "config.h"
 #include "cli.h"
@@ -172,13 +177,23 @@ static void cdc_aime_putc(uint8_t byte)
     tud_cdc_n_write_flush(aime_intf);
 }
 
+bool reader_select(void)
+{
+    static bool initialized;
+    if (!i2c_select(1)) return false;
+    if (!initialized) {
+        nfc_init();
+        initialized = true;
+    }
+    return true;
+}
+
 static void aime_run()
 {
-    if (tud_cdc_n_available(aime_intf)) {
+    if (tud_cdc_n_available(aime_intf) && reader_select()) {
         uint8_t buf[32];
         uint32_t count = tud_cdc_n_read(aime_intf, buf, sizeof(buf));
 
-        i2c_select(I2C_PORT, 1 << 0); // PN532 on IR1 (I2C mux chn 5)
         for (int i = 0; i < count; i++) {
             aime_feed(buf[i]);
         }
@@ -203,6 +218,7 @@ static void core0_loop()
 {
     uint64_t next_frame = time_us_64();
     while(1) {
+        uint64_t start = time_us_64();
         tud_task();
 
         cli_run();
@@ -211,8 +227,12 @@ static void core0_loop()
         save_loop();
         cli_fps_count(0);
 
+        uint64_t scan_start = time_us_64();
         slider_update();
+        uint64_t touch_end = time_us_64();
         air_update();
+        loop_stats.touch_us += touch_end - scan_start;
+        loop_stats.air_us += time_us_64() - touch_end;
 
         gen_joy_report();
         gen_nkro_report();
@@ -220,6 +240,7 @@ static void core0_loop()
 
         next_frame += 1000;
         uint64_t now = time_us_64();
+        loop_record(start, now, next_frame);
         if (now > next_frame) {
             // Skip missed frames instead of running catch-up scans in a burst.
             next_frame = now;
@@ -245,8 +266,7 @@ void init()
     rgb_init();
 
     nfc_attach_i2c(I2C_PORT);
-    i2c_select(I2C_PORT, 1 << 0); // PN532 on IR1 (I2C mux chn 0)
-    nfc_init();
+    reader_select();
     aime_init(cdc_aime_putc);
     aime_virtual_aic(chu_cfg->aime.virtual_aic);
     aime_set_mode(chu_cfg->aime.mode);
@@ -296,6 +316,7 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id,
     
     if (report_type == HID_REPORT_TYPE_FEATURE) {
         if (report_id == REPORT_ID_LED_COMPRESSED) {
+            if (!bufsize || !buffer[0] || buffer[0] >= bufsize) return;
             uint8_t buf[(48 + 45 + 6) * 3];
             unsigned int olen = sizeof(buf);
             if (lzfx_decompress(buffer + 1, buffer[0], buf, &olen) == 0) {

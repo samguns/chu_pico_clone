@@ -1,11 +1,16 @@
 /*
- * MP121 Captive Touch Sensor
+ * MPR121 Capacitive Touch Sensor
  * WHowe <github.com/whowechina>
  * 
  */
 
-#ifndef MP121_H
-#define MP121_H
+#ifndef MPR121_H
+#define MPR121_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define MPR121_ADDR 0x5A
 
 bool mpr121_init(uint8_t addr);
 
