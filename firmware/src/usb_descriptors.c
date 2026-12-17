@@ -114,9 +114,12 @@ uint8_t const* tud_hid_descriptor_report_cb(uint8_t itf)
 enum { ITF_NUM_JOY, ITF_NUM_LED, ITF_NUM_NKRO,
        ITF_NUM_CLI, ITF_NUM_CLI_DATA,
        ITF_NUM_AIME, ITF_NUM_AIME_DATA,
+#ifdef CHU_NATIVE
+       ITF_NUM_SLIDER, ITF_NUM_SLIDER_DATA,
+#endif
        ITF_NUM_TOTAL };
 
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN * 3 + TUD_CDC_DESC_LEN * 2)
+#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN * 3 + TUD_CDC_DESC_LEN * CFG_TUD_CDC)
 
 #define EPNUM_JOY 0x81
 #define EPNUM_LED 0x82
@@ -155,6 +158,9 @@ uint8_t const desc_configuration_joy[] = {
 
     TUD_CDC_DESCRIPTOR(ITF_NUM_AIME, 8, EPNUM_AIME_NOTIF,
                        8, EPNUM_AIME_OUT, EPNUM_AIME_IN, 64),
+#ifdef CHU_NATIVE
+    TUD_CDC_DESCRIPTOR(ITF_NUM_SLIDER, SLIDER_STRING, 0x89, 8, 0x0a, 0x8a, 64),
+#endif
 };
 
 // Invoked when received GET CONFIGURATION DESCRIPTOR
@@ -212,6 +218,10 @@ uint16_t const* tud_descriptor_string_cb(uint8_t index, uint16_t langid)
         int id = led / 3 + 1;
         int brg = led % 3;
         sprintf(str, "Tower %02d %s", id, colors[brg]);
+#ifdef CHU_NATIVE
+    } else if (index == SLIDER_STRING) {
+        strcpy(str, "Chu Pico Slider");
+#endif
     } else {
         sprintf(str, "Unknown %d", index);
     }

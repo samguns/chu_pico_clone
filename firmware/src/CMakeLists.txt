@@ -23,3 +23,15 @@ endfunction()
 make_firmware(chu_pico BOARD_CHU_PICO)
 make_firmware(chu_pico_touch_pad BOARD_CHU_PICO)
 target_compile_definitions(chu_pico_touch_pad PRIVATE BOARD_TOUCH_PAD)
+
+# Opt in so a normal build still produces only the established two images.
+option(CHU_BUILD_NATIVE "Build experimental Slider CDC variants" OFF)
+if(CHU_BUILD_NATIVE)
+    foreach(board chu_pico_native chu_pico_touch_pad_native)
+        make_firmware(${board} BOARD_CHU_PICO)
+        target_compile_definitions(${board} PRIVATE CHU_NATIVE)
+        target_sources(${board} PRIVATE protocol/sega_codec.c
+            protocol/sega_slider.c protocol/sega_transport.c)
+    endforeach()
+    target_compile_definitions(chu_pico_touch_pad_native PRIVATE BOARD_TOUCH_PAD)
+endif()

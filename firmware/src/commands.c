@@ -14,6 +14,9 @@
 #include "cli.h"
 
 #include "i2c_hub.h"
+#ifdef CHU_NATIVE
+#include "protocol/sega_transport.h"
+#endif
 #include "diagnostics.h"
 
 #include "nfc.h"
@@ -589,6 +592,9 @@ static void handle_health(int argc, char *argv[])
 
 void commands_init()
 {
+#ifdef CHU_NATIVE
+    cli_register("slider", native_command, "Slider mode or status.");
+#endif
     cli_register("health", handle_health, "Show I2C and timing; health reset clears timing.");
     cli_register("display", handle_display, "Display all config.");
     cli_register("level", handle_level, "Set LED brightness level.");

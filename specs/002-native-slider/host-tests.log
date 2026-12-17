@@ -1,0 +1,23 @@
+﻿Running backport_regression.py
+PASS: HID retries/payloads/refresh, failed MPR121 reads, 128 filter settings, loop overruns
+Running slider_mapping.py
+PASS: 32 PCB nets, sensitivity targets, touch, hold, release and counts
+Running phase1.py
+legacy PASS: MPR failures, partial transfers, mux isolation, AIR release and recovery
+touch_pad PASS: MPR failures, partial transfers, mux isolation, AIR release and recovery
+legacy PASS: LED sequence, split HID, compressed BRG, black and local fallback
+touch_pad PASS: LED sequence, split HID, compressed BRG, black and local fallback
+Running usb_layout.py
+PASS: USB interfaces, endpoints, IAD, HID reports and string indices
+Running slider_codec.py
+PASS: codec golden frames, every split, capacity, escape, checksum, timeout
+Running slider_session.py
+PASS: 5000 reports, 32 keys, queue pressure, partial writes, stop, disconnect
+Running slider_lights.py
+PASS: 31 BRG pixels, brightness, ping-pong, mode priority and expiration
+Running slider_transport.py
+slider mode hybrid
+slider mode native
+slider mode redboard
+PASS: transport, DTR, split HID, 64-byte RX budget, backpressure and short writes
+PASS: independent replay codec, golden requests, split/concatenated frames

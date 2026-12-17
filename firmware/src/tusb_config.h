@@ -97,7 +97,11 @@ extern "C" {
 
 //------------- CLASS -------------//
 #define CFG_TUD_HID 3
+#ifdef CHU_NATIVE
+#define CFG_TUD_CDC 3
+#else
 #define CFG_TUD_CDC 2
+#endif
 #define CFG_TUD_MSC 0
 #define CFG_TUD_MIDI 0
 #define CFG_TUD_VENDOR 0
