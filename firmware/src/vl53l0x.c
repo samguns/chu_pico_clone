@@ -10,13 +10,12 @@
 #include <string.h>
 
 #include "hardware/i2c.h"
-#include "board_defs.h"
+#include "bus.h"
 
 #include "vl53l0x.h"
 
 #define VL53L0X_DEF_ADDR 0x29
 
-#define IO_TIMEOUT_US 1000
 #define TOF_WAIT_US 200000
 
 // Decode VCSEL (vertical cavity surface emitting laser) pulse period in PCLKs
@@ -29,29 +28,28 @@
 // PLL_period_ps = 1655; macro_period_vclks = 2304
 #define calcMacroPeriod(vcsel_period_pclks) ((((uint32_t)2304 * (vcsel_period_pclks) * 1655) + 500) / 1000)
 
-static i2c_inst_t *port = i2c0;
+static device_stats_t *sensor = &devices[AIR_BASE];
 static uint8_t addr = VL53L0X_DEF_ADDR;
 
 static struct {
     uint8_t stop_variable; // read by init and used when starting measurement
     uint16_t range;
+    uint64_t fresh_until;
     uint32_t timing_budget_us;
-} instances[16];
-
-#define INSTANCE_NUM (sizeof(instances) / sizeof(instances[0]))
+} instances[AIR_COUNT];
 
 // Write an 8-bit register
 void write_reg(uint8_t reg, uint8_t value)
 {
     uint8_t data[2] = { reg, value };
-    i2c_write_blocking_until(I2C_PORT, addr, data, 2, false, time_us_64() + IO_TIMEOUT_US);
+    bus_write(sensor, addr, data, 2, false);
 }
 
 // Write a 16-bit register
 void write_reg16(uint8_t reg, uint16_t value)
 {
     uint8_t data[3] = { reg, value >> 8, value & 0xff };
-    i2c_write_blocking_until(I2C_PORT, addr, data, 3, false, time_us_64() + IO_TIMEOUT_US);
+    bus_write(sensor, addr, data, 3, false);
 }
 
 static void write_reg_list(const uint16_t *list)
@@ -66,36 +64,29 @@ static void write_reg_list(const uint16_t *list)
 uint8_t read_reg(uint8_t reg)
 {
     uint8_t value;
-    i2c_write_blocking_until(I2C_PORT, addr, &reg, 1, true, time_us_64() + IO_TIMEOUT_US);
-    i2c_read_blocking_until(I2C_PORT, addr, &value, 1, false, time_us_64() + IO_TIMEOUT_US);
+    bus_read(sensor, addr, reg, &value, 1);
     return value;
 }
 
-// Read a 16-bit register
 uint16_t read_reg16(uint8_t reg)
 {
     uint8_t value[2];
-    i2c_write_blocking_until(I2C_PORT, addr, &reg, 1, true, time_us_64() + IO_TIMEOUT_US);
-    i2c_read_blocking_until(I2C_PORT, addr, value, 2, false, time_us_64() + IO_TIMEOUT_US);
+    bus_read(sensor, addr, reg, value, 2);
     return (value[0] << 8) | value[1];
 }
 
-// Write an arbitrary number of bytes from the given array to the sensor,
-// starting at the given register
-void write_many(uint8_t reg, const uint8_t *src, uint8_t len)
+static void write_many(uint8_t reg, const uint8_t *src, uint8_t len)
 {
-    i2c_write_blocking_until(I2C_PORT, addr, &reg, 1, true, time_us_64() + IO_TIMEOUT_US);
-    i2c_write_blocking_until(I2C_PORT, addr, src, len, false, time_us_64() + IO_TIMEOUT_US);
+    uint8_t data[1 + len];
+    data[0] = reg;
+    memcpy(data + 1, src, len);
+    bus_write(sensor, addr, data, len + 1, false);
 }
 
-// Read an arbitrary number of bytes from the sensor, starting at the given
-// register, into the given array
-void read_many(uint8_t reg, uint8_t *dst, uint8_t len)
+static void read_many(uint8_t reg, uint8_t *dst, uint8_t len)
 {
-    i2c_write_blocking_until(I2C_PORT, addr, &reg, 1, true, time_us_64() + IO_TIMEOUT_US);
-    i2c_read_blocking_until(I2C_PORT, addr, dst, len, false, time_us_64() + IO_TIMEOUT_US * len);
+    bus_read(sensor, addr, reg, dst, len);
 }
-
 
 const uint16_t reg_mode1[] = { 4, 0x8800, 0x8001, 0xff01, 0x0000 };
 const uint16_t reg_mode2[] = { 3, 0x0001, 0xff00, 0x8000 };
@@ -118,19 +109,23 @@ const uint16_t reg_tuning[] = { 80,
 
 void vl53l0x_init(i2c_inst_t *i2c_port, uint8_t i2c_addr)
 {
-    port = i2c_port;
+    (void)i2c_port; // All sensors share I2C_PORT.
     if (i2c_addr != 0) {
         addr = i2c_addr;
     }
 }
 
-bool vl53l0x_is_present()
+bool vl53l0x_is_present(int index)
 {
+    if ((unsigned)index >= AIR_COUNT) return false;
+    sensor = &devices[AIR_BASE + index];
     return read_reg(IDENTIFICATION_MODEL_ID) == 0xEE;
 }
 
 bool vl53l0x_init_tof(int index)
 {
+    if ((unsigned)index >= AIR_COUNT) return false;
+    sensor = &devices[AIR_BASE + index];
     write_reg(VHV_CONFIG_PAD_SCL_SDA__EXTSUP_HV,
     read_reg(VHV_CONFIG_PAD_SCL_SDA__EXTSUP_HV) | 0x01);
 
@@ -149,7 +144,6 @@ bool vl53l0x_init_tof(int index)
     uint8_t spad_count;
     bool is_aperture;
     if (!getSpadInfo(&spad_count, &is_aperture)) {
-        printf("%d\n", __LINE__);
         return false;
     }
 
@@ -187,13 +181,11 @@ bool vl53l0x_init_tof(int index)
 
     write_reg(SYSTEM_SEQUENCE_CONFIG, 0x01);
     if (!performSingleRefCalibration(0x40)) {
-        printf("%d\n", __LINE__);
         return false;
     }
 
     write_reg(SYSTEM_SEQUENCE_CONFIG, 0x02);
     if (!performSingleRefCalibration(0x00)) {
-        printf("%d\n", __LINE__);
         return false;
     }
 
@@ -215,8 +207,12 @@ float getSignalRateLimit()
 uint16_t decodeTimeout(uint16_t reg_val)
 {
     // format: "(LSByte * 2^MSByte) + 1"
-    return (uint16_t)((reg_val & 0x00FF) <<
-           (uint16_t)((reg_val & 0xFF00) >> 8)) + 1;
+    unsigned shift = reg_val >> 8;
+    if (shift >= 16) {
+        sensor->failed = true;
+        return 0;
+    }
+    return (uint16_t)(((reg_val & 0xffu) << shift) + 1);
 }
 
 // Encode sequence step timeout register value from timeout in MCLKs
@@ -585,9 +581,10 @@ uint8_t getVcselPulsePeriod(vcselPeriodType type)
 // based on VL53L0X_StartMeasurement()
 void vl53l0x_start_continuous(int index)
 {
-    if (index >= INSTANCE_NUM) {
-        return;
-    }
+    if ((unsigned)index >= AIR_COUNT) return;
+    sensor = &devices[AIR_BASE + index];
+    instances[index].range = 0;
+    instances[index].fresh_until = time_us_64() + TOF_WAIT_US;
 
     write_reg(0x80, 0x01);
     write_reg(0xFF, 0x01);
@@ -614,63 +611,30 @@ void vl53l0x_stop_continuous(int index)
 }
 
 // Returns a range reading in millimeters when continuous mode is active
-// (readRangeSingleMillimeters() also calls this function after starting a
-// single-shot range measurement)
 uint16_t readRangeContinuousMillimeters(int index)
 {
-    if (index >= INSTANCE_NUM) {
+    if ((unsigned)index >= AIR_COUNT) {
         return 65535;
     }
 
+    sensor = &devices[AIR_BASE + index];
     if ((read_reg(RESULT_INTERRUPT_STATUS) & 0x07) == 0) {
-        return instances[index].range; // use last result
+        if (time_us_64() >= instances[index].fresh_until) {
+            sensor->failed = true;
+            return 0;
+        }
+        return instances[index].range;
     }
 
     // assumptions: Linearity Corrective Gain is 1000 (default);
     // fractional ranging is not enabled
+    instances[index].fresh_until = time_us_64() + TOF_WAIT_US;
     instances[index].range = read_reg16(RESULT_RANGE_STATUS + 10);
 
     write_reg(SYSTEM_INTERRUPT_CLEAR, 0x01);
 
     return instances[index].range;
 }
-
-#if 0
-// Performs a single-shot range measurement and returns the reading in
-// millimeters
-// based on VL53L0X_PerformSingleRangingMeasurement()
-uint16_t readRangeSingleMillimeters(int index)
-{
-    static uint16_t range = 65535;
-    static bool reading = false;
-    static uint64_t start_time = 0;
-
-    uint64_t now = time_us_64();
-    if (now - start_time > TOF_WAIT_US) {
-        reading = false;
-    }
-
-    if (reading) {
-        if ((read_reg(SYSRANGE_START) & 0x01) == 0) {
-            range = readRangeContinuousMillimeters(index);
-            reading = false;
-        }
-    } else {
-        write_reg(0x80, 0x01);
-        write_reg(0xFF, 0x01);
-        write_reg(0x00, 0x00);
-        write_reg(0x91, instances[index].stop_variable);
-        write_reg(0x00, 0x01);
-        write_reg(0xFF, 0x00);
-        write_reg(0x80, 0x00);
-
-        write_reg(SYSRANGE_START, 0x01);
-        start_time = now;
-        reading = true;
-    }
-    return range;
-}
-#endif
 
 // Private Methods /////////////////////////////////////////////////////////////
 
@@ -685,7 +649,7 @@ bool getSpadInfo(uint8_t *count, bool *type_is_aperture)
 
     uint64_t start = time_us_64();
     while (read_reg(0x83) == 0x00) {
-        if (time_us_64() - start > TOF_WAIT_US) {
+        if (sensor->failed || time_us_64() - start > TOF_WAIT_US) {
             return false;
         }
         sleep_ms(1);
@@ -760,7 +724,7 @@ bool performSingleRefCalibration(uint8_t vhv_init_byte)
 
     uint64_t start = time_us_64();
     while ((read_reg(RESULT_INTERRUPT_STATUS) & 0x07) == 0) {
-        if (time_us_64() - start > TOF_WAIT_US) {
+        if (sensor->failed || time_us_64() - start > TOF_WAIT_US) {
             return false;
         }
         sleep_ms(1);

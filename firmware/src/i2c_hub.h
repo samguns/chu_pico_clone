@@ -1,5 +1,5 @@
 /*
- * I2C Hub Using PCA9548A
+ * I2C Hub Using TCA9548A
  * WHowe <github.com/whowechina>
  */
 
@@ -8,7 +8,9 @@
 #define I2C_HUB_H
 
 #include "hardware/i2c.h"
-#include "board_defs.h"
+#include "bus.h"
+
+bool reader_select(void);
 
 #define I2C_HUB_ADDR 0x70
 static inline void i2c_hub_init()
@@ -25,9 +27,19 @@ static inline void i2c_hub_init()
     gpio_put(I2C_HUB_EN, 1);
 }
 
-static inline void i2c_select(i2c_inst_t *i2c_port, uint8_t chn)
+static inline bool i2c_select(uint8_t mask)
 {
-    i2c_write_blocking_until(i2c_port, I2C_HUB_ADDR, &chn, 1, false, time_us_64() + 1000);
+    device_stats_t *d = &devices[HUB];
+    if (time_us_64() < d->retry_at) return false;
+    device_begin(d);
+    bool ok = bus_write(d, I2C_HUB_ADDR, &mask, 1, false);
+    if (!ok) {
+        // Disconnect the previous branch even if SDA is held low.
+        gpio_put(I2C_HUB_EN, 0);
+        sleep_us(50);
+        gpio_put(I2C_HUB_EN, 1);
+    }
+    return device_finish(d, ok, time_us_64());
 }
 
 #endif

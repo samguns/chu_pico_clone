@@ -20,34 +20,19 @@
 #include "config.h"
 
 static uint32_t buf_main[47]; // 16(Keys) + 15(Gaps) + 16 (ToF/Tower indicators)
+#if !MAIN_CHAIN_ONLY
 static const uint32_t *buf_tower = &buf_main[31];
+#endif
 
-#define _MAP_LED(x) _MAKE_MAPPER(x)
-#define _MAKE_MAPPER(x) MAP_LED_##x
-#define MAP_LED_RGB { c1 = r; c2 = g; c3 = b; }
-#define MAP_LED_GRB { c1 = g; c2 = r; c3 = b; }
-
-#define REMAP_BUTTON_RGB _MAP_LED(BUTTON_RGB_ORDER)
-#define REMAP_TT_RGB _MAP_LED(TT_RGB_ORDER)
-
-static inline uint32_t _rgb32(uint32_t c1, uint32_t c2, uint32_t c3, bool gamma_fix)
-{
-    if (gamma_fix) {
-        c1 = ((c1 + 1) * (c1 + 1) - 1) >> 8;
-        c2 = ((c2 + 1) * (c2 + 1) - 1) >> 8;
-        c3 = ((c3 + 1) * (c3 + 1) - 1) >> 8;
-    }
-    
-    return (c1 << 16) | (c2 << 8) | (c3 << 0);    
-}
-
+// Both boards send the WS2812 data stream in GRB order.
 uint32_t rgb32(uint32_t r, uint32_t g, uint32_t b, bool gamma_fix)
 {
-#if BUTTON_RGB_ORDER == GRB
-    return _rgb32(g, r, b, gamma_fix);
-#else
-    return _rgb32(r, g, b, gamma_fix);
-#endif
+    if (gamma_fix) {
+        g = ((g + 1) * (g + 1) - 1) >> 8;
+        r = ((r + 1) * (r + 1) - 1) >> 8;
+        b = ((b + 1) * (b + 1) - 1) >> 8;
+    }
+    return (g << 16) | (r << 8) | b;
 }
 
 uint32_t rgb32_from_hsv(uint8_t h, uint8_t s, uint8_t v)
@@ -93,6 +78,7 @@ static void drive_led()
     for (int i = 30; i >= 0; i--) {
         pio_sm_put_blocking(pio0, 0, buf_main[i] << 8u);
     }
+#if !MAIN_CHAIN_ONLY
     for (int i = 31; i < count_of(buf_main); i++) {
         pio_sm_put_blocking(pio0, 0, buf_main[i] << 8u);
     }
@@ -103,6 +89,7 @@ static void drive_led()
     for (int i = 0; i < 6; i++) {
         pio_sm_put_blocking(pio0, 1, buf_tower[i] << 8u);
     }
+#endif
 }
 
 void rgb_set_colors(const uint32_t *colors, unsigned index, size_t num)
@@ -173,8 +160,10 @@ void rgb_init()
 {
     uint offset = pio_add_program(pio0, &ws2812_program);
     ws2812_program_init(pio0, 0, offset, RGB_MAIN_PIN, 800000, false);
+#if !MAIN_CHAIN_ONLY
     ws2812_program_init(pio0, 1, offset, RGB_TOWER_LEFT_PIN, 800000, false);
     ws2812_program_init(pio0, 2, offset, RGB_TOWER_RIGHT_PIN, 800000, false);
+#endif
 }
 
 void rgb_update()

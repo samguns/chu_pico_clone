@@ -18,12 +18,8 @@ function(make_firmware board board_def)
     target_link_libraries(${board} PRIVATE aic)
 
     pico_add_extra_outputs(${board})
-
-    add_custom_command(TARGET ${board} PRE_BUILD
-    COMMAND touch ${CMAKE_CURRENT_SOURCE_DIR}/cli.c)
-
-    add_custom_command(TARGET ${board} POST_BUILD
-                       COMMAND cp ${board}.uf2 ${CMAKE_CURRENT_LIST_DIR}/..)
 endfunction()
 
 make_firmware(chu_pico BOARD_CHU_PICO)
+make_firmware(chu_pico_touch_pad BOARD_CHU_PICO)
+target_compile_definitions(chu_pico_touch_pad PRIVATE BOARD_TOUCH_PAD)

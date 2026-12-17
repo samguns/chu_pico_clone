@@ -14,6 +14,7 @@
 #include "cli.h"
 
 #include "i2c_hub.h"
+#include "diagnostics.h"
 
 #include "nfc.h"
 #include "aime.h"
@@ -70,11 +71,11 @@ static void disp_sense()
     printf("  ---------------------------------------------------\n");
     printf("  A |");
     for (int i = 0; i < 16; i++) {
-        printf("%+2d|", chu_cfg->sense.keys[i * 2]);
+        printf("%+2d|", chu_cfg->sense.keys[slider_electrode(i * 2)]);
     }
     printf("\n  B |");
     for (int i = 0; i < 16; i++) {
-        printf("%+2d|", chu_cfg->sense.keys[i * 2 + 1]);
+        printf("%+2d|", chu_cfg->sense.keys[slider_electrode(i * 2 + 1)]);
     }
     printf("\n");
     printf("  Debounce (touch, release): %d, %d\n",
@@ -299,6 +300,7 @@ static void handle_ir(int argc, char *argv[])
             air_init();
         } else if (cmd == 1) {
             chu_cfg->ir.enabled = false;
+            air_init();
         } else if (cmd == 2) {
             air_diagnostic();
         } else if (cmd == 3) {
@@ -364,7 +366,7 @@ static int8_t *extract_key(const char *param)
         return NULL;
     }
 
-    return &chu_cfg->sense.keys[id * 2 + offset];
+    return &chu_cfg->sense.keys[slider_electrode(id * 2 + offset)];
 }
 
 static void sense_do_op(int8_t *target, char op)
@@ -463,11 +465,11 @@ static void handle_raw()
     const uint16_t *raw = slider_raw();
     printf("|");
     for (int i = 0; i < 16; i++) {
-        printf("%3d|", raw[i * 2]);
+        printf("%3d|", raw[slider_electrode(i * 2)]);
     }
     printf("\n|");
     for (int i = 0; i < 16; i++) {
-        printf("%3d|", raw[i * 2 + 1]);
+        printf("%3d|", raw[slider_electrode(i * 2 + 1)]);
     }
     printf("\n");
 }
@@ -485,7 +487,7 @@ static void handle_factory_reset()
 
 static void handle_nfc()
 {
-    i2c_select(I2C_PORT, 1 << 0); // PN532 on IR1 (I2C mux chn 0)
+    if (!reader_select()) return;
     printf("NFC module: %s\n", nfc_module_name());
     nfc_rf_field(true);
     nfc_card_t card = nfc_detect_card();
@@ -552,8 +554,42 @@ static void handle_aime(int argc, char *argv[])
     }
 }
 
+static void show_distribution(const char *label, const uint32_t *bins)
+{
+    printf("%s P50/P95/P99 (100us bins, 100=10ms+): %u/%u/%u\n",
+           label, percentile_bucket(bins, 50), percentile_bucket(bins, 95),
+           percentile_bucket(bins, 99));
+}
+
+static void handle_health(int argc, char *argv[])
+{
+    if (argc == 1 && !strcmp(argv[0], "reset")) {
+        loop_stats = (loop_stats_t){ .bus_hz = loop_stats.bus_hz };
+        memset(&loop_histogram, 0, sizeof(loop_histogram));
+        return;
+    }
+    loop_stats_t s = loop_stats;
+    printf("I2C=%luHz frames=%lu overruns=%lu period_us=%lu max=%lu work_us=%lu max=%lu\n",
+           s.bus_hz, s.frames, s.overruns, s.period, s.max_period, s.work, s.max_work);
+    if (s.frames) {
+        printf("avg_us touch=%lu air=%lu reads=%lu/%lu/%lu/%lu/%lu\n",
+               (unsigned long)(s.touch_us / s.frames), (unsigned long)(s.air_us / s.frames),
+               s.air_reads[0], s.air_reads[1], s.air_reads[2], s.air_reads[3], s.air_reads[4]);
+    }
+    show_distribution("work", loop_histogram.work);
+    show_distribution("period", loop_histogram.period);
+    const char *names[] = {"MPR5A","MPR5B","MPR5C","CN1","CN2","CN3","CN4","CN5","MUX"};
+    for (int i = 0; i < DEVICE_COUNT; i++) {
+        device_stats_t d = devices[i];
+        printf("%s %s errors=%lu recoveries=%lu missing=%lu timeout=%lu short=%lu nack/io=%lu\n",
+               names[i], d.online ? "online" : "offline", d.errors, d.recoveries,
+               d.missing, d.timeouts, d.short_io, d.nack);
+    }
+}
+
 void commands_init()
 {
+    cli_register("health", handle_health, "Show I2C and timing; health reset clears timing.");
     cli_register("display", handle_display, "Display all config.");
     cli_register("level", handle_level, "Set LED brightness level.");
     cli_register("stat", handle_stat, "Display or reset statistics.");
