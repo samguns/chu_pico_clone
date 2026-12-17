@@ -1,0 +1,9 @@
+﻿Running backport_regression.py
+PASS: HID retries/payloads/refresh, failed MPR121 reads, 128 filter settings, loop overruns
+Running slider_mapping.py
+PASS: 32 PCB nets, sensitivity targets, touch, hold, release and counts
+Running phase1.py
+legacy PASS: MPR failures, partial transfers, mux isolation, AIR release and recovery
+touch_pad PASS: MPR failures, partial transfers, mux isolation, AIR release and recovery
+legacy PASS: LED sequence, split HID, compressed BRG, black and local fallback
+touch_pad PASS: LED sequence, split HID, compressed BRG, black and local fallback

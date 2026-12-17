@@ -38,6 +38,9 @@ device_stats_t devices[DEVICE_COUNT];
 #include "commands.h"
 
 #include "i2c_hub.h"
+#ifdef CHU_NATIVE
+#include "protocol/sega_transport.h"
+#endif
 #include "slider.h"
 #include "air.h"
 #include "rgb.h"
@@ -83,15 +86,23 @@ void report_usb_hid()
     }
 }
 
+static inline bool ground_key(unsigned key)
+{
+#ifdef CHU_NATIVE
+    if (!native_hid_ground()) return false;
+#endif
+    return slider_touched(key);
+}
+
 static void gen_joy_report()
 {
     hid_joy.axis = 0;
     for (int i = 0; i < 16; i++) {
-        if (slider_touched(i * 2)) {
-            hid_joy.axis |= 1 << (30 - i * 2);
+        if (ground_key(i * 2)) {
+            hid_joy.axis |= 1u << (30 - i * 2);
         }
-        if (slider_touched(i * 2 + 1)) {
-            hid_joy.axis |= 1 << (31 - i * 2);
+        if (ground_key(i * 2 + 1)) {
+            hid_joy.axis |= 1u << (31 - i * 2);
         }
 
     }
@@ -110,7 +121,7 @@ static void gen_nkro_report()
         uint8_t code = keycode_table[keymap[i]][1];
         uint8_t byte = code / 8;
         uint8_t bit = code % 8;
-        if (slider_touched(i)) {
+        if (ground_key(i)) {
             hid_nkro.keymap[byte] |= (1 << bit);
         } else {
             hid_nkro.keymap[byte] &= ~(1 << bit);
@@ -132,11 +143,24 @@ static void gen_nkro_report()
 
 static uint64_t last_hid_time = 0;
 
+static void hid_lights(unsigned first, const uint8_t *data, unsigned count)
+{
+#ifdef CHU_NATIVE
+    native_hid_lights(first, data, count);
+#else
+    rgb_set_brg(first, data, count);
+#endif
+}
+
 static void run_lights()
 {
     uint64_t now = time_us_64();
 
+#ifdef CHU_NATIVE
+    if (!native_render(now)) {
+#else
     if (now - last_hid_time >= 1000000) {
+#endif
         const uint32_t colors[] = {0x000000, 0x0000ff, 0xff0000, 0xffff00,
                                 0x00ff00, 0x00ffff, 0xffffff};
         for (int i = 0; i < air_tof_num(); i++) {
@@ -237,6 +261,9 @@ static void core0_loop()
         gen_joy_report();
         gen_nkro_report();
         report_usb_hid();
+#ifdef CHU_NATIVE
+        native_task();
+#endif
 
         next_frame += 1000;
         uint64_t now = time_us_64();
@@ -254,6 +281,9 @@ void init()
     sleep_ms(50);
     set_sys_clock_khz(150000, true);
     board_init();
+#ifdef CHU_NATIVE
+    native_init();
+#endif
     tusb_init();
     stdio_init_all();
 
@@ -304,11 +334,11 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id,
 {
     if (report_type == HID_REPORT_TYPE_OUTPUT) {
         if (report_id == REPORT_ID_LED_SLIDER_16) {
-            rgb_set_brg(0, buffer, bufsize / 3);
+            hid_lights(0, buffer, bufsize / 3);
         } else if (report_id == REPORT_ID_LED_SLIDER_15) {
-            rgb_set_brg(16, buffer, bufsize / 3);
+            hid_lights(16, buffer, bufsize / 3);
         } else if (report_id == REPORT_ID_LED_TOWER_6) {
-            rgb_set_brg(31, buffer, bufsize / 3);
+            hid_lights(31, buffer, bufsize / 3);
         }
         last_hid_time = time_us_64();
         return;
@@ -319,9 +349,11 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id,
             if (!bufsize || !buffer[0] || buffer[0] >= bufsize) return;
             uint8_t buf[(48 + 45 + 6) * 3];
             unsigned int olen = sizeof(buf);
-            if (lzfx_decompress(buffer + 1, buffer[0], buf, &olen) == 0) {
-                rgb_set_brg(0, buf, olen / 3);
-            }
+            int rc = lzfx_decompress(buffer + 1, buffer[0], buf, &olen);
+#ifdef CHU_NATIVE
+            if (rc || olen > sizeof(buf) || olen % 3 != 0) return;
+#endif
+            if (!rc) hid_lights(0, buf, olen / 3);
 
             if (!chu_cfg->hid.joy) {
                 chu_cfg->hid.joy = 1;

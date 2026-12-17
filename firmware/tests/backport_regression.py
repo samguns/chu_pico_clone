@@ -15,7 +15,7 @@ def without_includes(text):
 
 
 main = source("main.c")
-hid = main[main.index("struct __attribute__((packed))"):main.index("static void gen_joy_report()")]
+hid = main[main.index("struct __attribute__((packed))"):main.index("static inline bool ground_key")]
 mpr = without_includes(source("mpr121.c"))
 config = without_includes(source("config.c"))
 loop = main[main.index("static void core0_loop()"):main.index("void init()")]

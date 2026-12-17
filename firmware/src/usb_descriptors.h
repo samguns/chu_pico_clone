@@ -12,6 +12,11 @@ enum {
     REPORT_ID_LED_COMPRESSED = 11,
 };
 
+#ifdef CHU_NATIVE
+// The legacy descriptor generates LED strings at indices 9 through 119.
+enum { SLIDER_CDC = 2, SLIDER_STRING = 120 };
+#endif
+
 // because they are missing from tusb_hid.h
 #define HID_STRING_INDEX(x) HID_REPORT_ITEM(x, 7, RI_TYPE_LOCAL, 1)
 #define HID_STRING_INDEX_N(x, n) HID_REPORT_ITEM(x, 7, RI_TYPE_LOCAL, n)

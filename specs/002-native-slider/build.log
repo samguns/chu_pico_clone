@@ -1,0 +1,17 @@
+﻿[1/10] Building C object src/CMakeFiles/chu_pico_touch_pad_native.dir/protocol/sega_transport.c.obj
+[2/10] Building C object src/CMakeFiles/chu_pico_native.dir/protocol/sega_transport.c.obj
+[3/10] Building C object src/CMakeFiles/chu_pico_touch_pad.dir/main.c.obj
+[4/10] Building C object src/CMakeFiles/chu_pico.dir/main.c.obj
+[5/10] Building C object src/CMakeFiles/chu_pico_native.dir/main.c.obj
+[6/10] Building C object src/CMakeFiles/chu_pico_touch_pad_native.dir/main.c.obj
+[7/10] Linking CXX executable src\chu_pico_touch_pad_native.elf
+[8/10] Linking CXX executable src\chu_pico_native.elf
+[9/10] Linking CXX executable src\chu_pico.elf
+[10/10] Linking CXX executable src\chu_pico_touch_pad.elf
+firmware/build/src/chu_pico 172544 bc666add825688fd2e95062624fd67de65eee3e57a349e526af95efbbcb22f69 config 216 CDC RAM 1168
+firmware/build/phase2/src/chu_pico 172544 2e565f4424e79c708e1a8d12d28968e5218c736e0070e9d8b50989473df81ef9 config 216 CDC RAM 1168
+firmware/build/phase2/src/chu_pico_native 180736 50828521237931df509f7a7275c5c2963def1b0e5c5c6947e92645d623b239b8 config 282 CDC RAM 1752
+firmware/build/src/chu_pico_touch_pad 172032 5640bc33f38f1f497055f85421c6f484496b96a2fb7eb24d96aa07afd3482464 config 216 CDC RAM 1168
+firmware/build/phase2/src/chu_pico_touch_pad 172032 30a0f7488a7c48ca5c3efbf3084be033df9897aeba842ae33b122daeb9ae750e config 216 CDC RAM 1168
+firmware/build/phase2/src/chu_pico_touch_pad_native 180224 29487cbb118445ba6aeb4da2a8f615afd40090e14c85a022ebb1360ff641ea8e config 282 CDC RAM 1752
+PASS: original UF2s, four RP2040 images, USB configuration and HID bytes

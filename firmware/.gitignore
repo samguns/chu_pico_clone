@@ -1,4 +1,5 @@
 build
 pico-examples
 pico-sdk
+__pycache__/
 .vscode
