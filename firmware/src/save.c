@@ -50,12 +50,14 @@ static mutex_t *io_lock;
 
 static void save_program()
 {
-    old_data = new_data;
-
-    data_page = (data_page + 1) % (FLASH_SECTOR_SIZE / FLASH_PAGE_SIZE);
-    printf("\nProgram Flash %d %8lx\n", data_page, old_data.magic);
     if (mutex_enter_timeout_us(io_lock, 100000)) {
+        old_data = new_data;
+        data_page = (data_page + 1) % (FLASH_SECTOR_SIZE / FLASH_PAGE_SIZE);
+        printf("\nProgram Flash %d %8lx\n", data_page, old_data.magic);
         sleep_ms(10); /* wait for all io operations to finish */
+#ifdef CHU_NATIVE
+        multicore_lockout_start_blocking();
+#endif
         uint32_t ints = save_and_disable_interrupts();
         if (data_page == 0) {
             flash_range_erase(SAVE_SECTOR_OFFSET, FLASH_SECTOR_SIZE);
@@ -63,9 +65,13 @@ static void save_program()
         flash_range_program(SAVE_SECTOR_OFFSET + data_page * FLASH_PAGE_SIZE,
                             (uint8_t *)&old_data, FLASH_PAGE_SIZE);
         restore_interrupts(ints);
+#ifdef CHU_NATIVE
+        multicore_lockout_end_blocking();
+#endif
         mutex_exit(io_lock);
     } else {
         printf("Program Flash Failed.\n");
+        save_request(false);
     }
 }
 
@@ -78,7 +84,7 @@ static void load_default()
 
 static const page_t *get_page(int id)
 {
-    int addr = XIP_BASE + SAVE_SECTOR_OFFSET;
+    uintptr_t addr = (uintptr_t)XIP_BASE + SAVE_SECTOR_OFFSET;
     return (page_t *)(addr + FLASH_PAGE_SIZE * id);
 }
 

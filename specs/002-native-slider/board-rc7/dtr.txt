@@ -1,0 +1,184 @@
+slider status
+slider mirror on
+slider redboard diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+tune show
+analog=0 calibrated=0 rounds=0
+air0=0 mm
+air1=0 mm
+air2=0 mm
+air3=0 mm
+air4=0 mm
+0 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+1 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+2 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+3 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+4 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+5 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+6 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+7 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+8 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+9 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+10 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+11 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+12 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+13 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+14 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+15 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+16 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+17 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+18 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+19 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+20 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+21 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+22 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+23 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+24 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+25 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+26 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+27 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+28 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+29 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+30 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+31 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+chu_pico>
+slider mode native
+slider mode native
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 1 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 2 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 3 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 4 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 5 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 6 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 7 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 8 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 9 OK
+slider status
+slider mirror on
+slider native diag=0 DTR=1 stream=1 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+slider status
+slider mirror on
+slider native diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+cycle 10 OK
+slider mode redboard
+slider mode redboard
+chu_pico>
+slider status
+slider mirror on
+slider redboard diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+tune show
+analog=0 calibrated=0 rounds=0
+air0=0 mm
+air1=0 mm
+air2=0 mm
+air3=0 mm
+air4=0 mm
+0 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+1 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+2 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+3 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+4 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+5 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+6 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+7 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+8 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+9 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+10 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+11 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+12 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+13 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+14 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+15 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+16 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+17 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+18 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+19 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+20 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+21 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+22 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+23 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+24 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+25 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+26 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+27 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+28 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+29 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+30 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+31 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+chu_pico>

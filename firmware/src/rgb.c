@@ -66,6 +66,24 @@ uint32_t rgb32_from_hsv(uint8_t h, uint8_t s, uint8_t v)
     }
 }
 
+#if defined(CHU_NATIVE) && MAIN_CHAIN_ONLY
+#include "hardware/dma.h"
+static int led_dma = -1;
+static uint32_t dma_words[31];
+
+static void init_dma(void)
+{
+    led_dma = dma_claim_unused_channel(false);
+    if (led_dma < 0) return;
+    dma_channel_config cfg = dma_channel_get_default_config(led_dma);
+    channel_config_set_transfer_data_size(&cfg, DMA_SIZE_32);
+    channel_config_set_read_increment(&cfg, true);
+    channel_config_set_write_increment(&cfg, false);
+    channel_config_set_dreq(&cfg, pio_get_dreq(pio0, 0, true));
+    dma_channel_configure(led_dma, &cfg, &pio0->txf[0], dma_words, 31, false);
+}
+#endif
+
 static void drive_led()
 {
     static uint64_t last = 0;
@@ -75,6 +93,14 @@ static void drive_led()
     }
     last = now;
 
+#if defined(CHU_NATIVE) && MAIN_CHAIN_ONLY
+    if (led_dma >= 0) {
+        if (dma_channel_is_busy(led_dma)) return;
+        for (unsigned i = 0; i < 31; i++) dma_words[i] = buf_main[30 - i] << 8u;
+        dma_channel_transfer_from_buffer_now(led_dma, dma_words, 31);
+        return;
+    }
+#endif
     for (int i = 30; i >= 0; i--) {
         pio_sm_put_blocking(pio0, 0, buf_main[i] << 8u);
     }
@@ -103,15 +129,25 @@ void rgb_set_colors(const uint32_t *colors, unsigned index, size_t num)
     memcpy(&buf_main[index], colors, num * sizeof(*colors));
 }
 
+#ifdef CHU_NATIVE
+static uint8_t frame_level;
+void rgb_frame_level(uint8_t level) { frame_level = level; }
+#endif
+
 static inline uint32_t apply_level(uint32_t color)
 {
+#ifdef CHU_NATIVE
+    unsigned level = frame_level;
+#else
+    unsigned level = chu_cfg->style.level;
+#endif
     unsigned r = (color >> 16) & 0xff;
     unsigned g = (color >> 8) & 0xff;
     unsigned b = color & 0xff;
 
-    r = r * chu_cfg->style.level / 255;
-    g = g * chu_cfg->style.level / 255;
-    b = b * chu_cfg->style.level / 255;
+    r = r * level / 255;
+    g = g * level / 255;
+    b = b * level / 255;
 
     return r << 16 | g << 8 | b;
 }
@@ -160,6 +196,9 @@ void rgb_init()
 {
     uint offset = pio_add_program(pio0, &ws2812_program);
     ws2812_program_init(pio0, 0, offset, RGB_MAIN_PIN, 800000, false);
+#if defined(CHU_NATIVE) && MAIN_CHAIN_ONLY
+    init_dma();
+#endif
 #if !MAIN_CHAIN_ONLY
     ws2812_program_init(pio0, 1, offset, RGB_TOWER_LEFT_PIN, 800000, false);
     ws2812_program_init(pio0, 2, offset, RGB_TOWER_RIGHT_PIN, 800000, false);

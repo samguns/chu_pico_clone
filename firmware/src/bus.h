@@ -5,8 +5,40 @@
 #include "diagnostics.h"
 #include "board_defs.h"
 
+#ifdef BOARD_TOUCH_PAD
+// A warm reset can leave a target holding SDA. Only pull low or release
+// the lines, and never clock a target while it is stretching SCL.
+static inline void bus_release_at_boot(void)
+{
+    gpio_init(I2C_SDA);
+    gpio_init(I2C_SCL);
+    gpio_pull_up(I2C_SDA);
+    gpio_pull_up(I2C_SCL);
+    sleep_us(10);
+    if (gpio_get(I2C_SDA) || !gpio_get(I2C_SCL)) return;
+    for (unsigned i = 0; i < 9 && !gpio_get(I2C_SDA); i++) {
+        gpio_set_dir(I2C_SCL, GPIO_OUT);
+        sleep_us(5);
+        gpio_set_dir(I2C_SCL, GPIO_IN);
+        sleep_us(5);
+        if (!gpio_get(I2C_SCL)) return;
+    }
+    // STOP: release SDA while SCL is high.
+    gpio_set_dir(I2C_SCL, GPIO_OUT);
+    gpio_set_dir(I2C_SDA, GPIO_OUT);
+    sleep_us(5);
+    gpio_set_dir(I2C_SCL, GPIO_IN);
+    sleep_us(5);
+    gpio_set_dir(I2C_SDA, GPIO_IN);
+    sleep_us(5);
+}
+#endif
+
 static inline void bus_init(void)
 {
+#ifdef BOARD_TOUCH_PAD
+    bus_release_at_boot();
+#endif
     loop_stats.bus_hz = i2c_init(I2C_PORT, I2C_FREQ);
     gpio_set_function(I2C_SDA, GPIO_FUNC_I2C);
     gpio_set_function(I2C_SCL, GPIO_FUNC_I2C);

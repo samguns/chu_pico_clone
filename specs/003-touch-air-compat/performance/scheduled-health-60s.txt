@@ -1,0 +1,18 @@
+锘縣ealth reset
+chu_pico>health
+I2C=400000Hz frames=60015 overruns=1 period_us=1000 max=1934 work_us=944 max=1931
+avg_us touch=405 air=389 reads=24006/24006/24006/24006/24006
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>fps
+FPS: core 0: 920, core 1: 797
+chu_pico>

@@ -17,8 +17,11 @@
 #include "bus.h"
 #include "config.h"
 
+#include "tuning.h"
 #include "gp2y0e.h"
+#ifndef BOARD_TOUCH_PAD
 #include "vl53l0x.h"
+#endif
 #include "i2c_hub.h"
 
 static const uint8_t TOF_LIST[] = TOF_MUX_LIST;
@@ -26,6 +29,7 @@ static_assert(count_of(TOF_LIST) == AIR_COUNT, "AIR diagnostics must match mux l
 static_assert(TOF_READS_PER_FRAME > 0 && TOF_READS_PER_FRAME <= AIR_COUNT,
               "Invalid AIR polling budget");
 static unsigned next_tof;
+enum { TOF_OFFLINE, TOF_VL53, TOF_SHARP };
 static uint8_t tof_model[count_of(TOF_LIST)];
 static uint16_t distances[count_of(TOF_LIST)];
 
@@ -39,34 +43,36 @@ static bool ir_blocked[6];
 
 static void air_init_tof()
 {
-    bus_init();
-
+    // Slider already owns I2C0. Reinitializing here can interrupt its final STOP.
     i2c_hub_init();
+#ifndef BOARD_TOUCH_PAD
     vl53l0x_init(I2C_PORT, 0);
+#endif
     next_tof = 0;
 
     for (int i = 0; i < count_of(TOF_LIST); i++) {
         distances[i] = 0;
-        tof_model[i] = 0;
+        tof_model[i] = TOF_OFFLINE;
         devices[AIR_BASE + i].retry_at = 0;
     }
 }
 
 static bool probe_tof(int i, device_stats_t *d)
 {
-    // A missing VL53 is expected on Sharp-equipped channels.
+#ifndef BOARD_TOUCH_PAD
     device_stats_t before = *d;
     if (vl53l0x_is_present(i)) {
         if (!vl53l0x_init_tof(i) || d->failed) return false;
         vl53l0x_start_continuous(i);
-        tof_model[i] = 1;
-    } else {
-        if (d->timeouts != before.timeouts || d->short_io != before.short_io) return false;
-        *d = before;
-        uint8_t id;
-        if (!bus_read(d, GP2Y0E_DEF_ADDR, 0x5e, &id, 1) || !gp2y03_init(d)) return false;
-        tof_model[i] = 2;
+        tof_model[i] = TOF_VL53;
+        return !d->failed;
     }
+    if (d->timeouts != before.timeouts || d->short_io != before.short_io) return false;
+    *d = before;
+#endif
+    uint8_t id;
+    if (!bus_read(d, GP2Y0E_DEF_ADDR, 0x5e, &id, 1) || !gp2y03_init(d)) return false;
+    tof_model[i] = TOF_SHARP;
     return !d->failed;
 }
 
@@ -97,6 +103,13 @@ size_t air_tof_num()
     return count_of(TOF_LIST);
 }
 
+#ifdef CHU_NATIVE
+static uint8_t channel_bits(unsigned i)
+{
+    return air_layer(distances[i], chu_cfg->tuning.trim_mm[i],
+                     chu_cfg->tof.offset * 10, chu_cfg->tof.pitch * 10);
+}
+#else
 static inline uint8_t air_bits(int dist, int offset)
 {
     if ((dist < offset) || (dist == 4095)) {
@@ -112,14 +125,19 @@ static inline uint8_t air_bits(int dist, int offset)
     return 1 << index;
 }
 
-static uint8_t tof_bitmap()
+static uint8_t channel_bits(unsigned i)
 {
     int offset = chu_cfg->tof.offset * 10;
-    int pitch = chu_cfg->tof.pitch * 10;
+    return air_bits(distances[i], offset) |
+           air_bits(distances[i], offset + chu_cfg->tof.pitch * 10);
+}
+#endif
+
+static uint8_t tof_bitmap()
+{
     uint8_t bitmap = 0;
     for (int i = 0; i < count_of(TOF_LIST); i++) {
-        bitmap |= air_bits(distances[i], offset) |
-                  air_bits(distances[i], offset + pitch);
+        bitmap |= channel_bits(i);
     }
     return bitmap;
 }
@@ -143,10 +161,7 @@ unsigned air_tof_value(uint8_t index)
     if (index >= count_of(TOF_LIST)) {
         return 0;
     }
-    int offset = chu_cfg->tof.offset * 10;
-    int pitch = chu_cfg->tof.pitch * 10;
-    uint8_t bitmap = air_bits(distances[index], offset) |
-                     air_bits(distances[index], offset + pitch);
+    uint8_t bitmap = channel_bits(index);
 
     for (int i = 0; i < 6; i++) {
         if (bitmap & (1 << i)) {
@@ -183,25 +198,28 @@ static void air_update_tof()
         unsigned i = next_tof;
         next_tof = (next_tof + 1) % count_of(TOF_LIST);
         device_stats_t *d = &devices[AIR_BASE + i];
-        if (!tof_model[i] && (probed || time_us_64() < d->retry_at)) continue;
+        if (tof_model[i] == TOF_OFFLINE && (probed || time_us_64() < d->retry_at)) continue;
         budget--;
         device_begin(d);
         bool ok = i2c_select(1u << TOF_LIST[i]);
-        if (ok && !tof_model[i]) {
+        if (ok && tof_model[i] == TOF_OFFLINE) {
             probed = true;
             ok = probe_tof(i, d);
         }
         uint16_t mm = 0;
         if (ok) {
-            mm = tof_model[i] == 1 ? readRangeContinuousMillimeters(i)
-                                   : gp2y0e_dist16_mm(d);
+#ifndef BOARD_TOUCH_PAD
+            if (tof_model[i] == TOF_VL53) mm = readRangeContinuousMillimeters(i);
+            else
+#endif
+                mm = gp2y0e_dist16_mm(d);
         }
         if (device_finish(d, ok, time_us_64())) {
             loop_stats.air_reads[i]++;
             distances[i] = mm <= 6553 ? mm * 10 : 0;
         } else {
             distances[i] = 0;
-            tof_model[i] = 0;
+            tof_model[i] = TOF_OFFLINE;
             if (!devices[HUB].online) {
                 // The mux is shared. Do not retain hits on unvisited channels.
                 for (unsigned j = 0; j < count_of(TOF_LIST); j++) distances[j] = 0;

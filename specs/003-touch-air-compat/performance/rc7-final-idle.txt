@@ -1,0 +1,35 @@
+health
+I2C=400000Hz frames=10099 overruns=10 period_us=1000 max=86082 work_us=857 max=86080
+avg_us touch=405 air=382 reads=4041/4040/4040/4039/4037
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>
+health reset
+chu_pico>
+elapsed 60.00011870000003
+health
+I2C=400000Hz frames=60018 overruns=1 period_us=1000 max=1826 work_us=864 max=1825
+avg_us touch=405 air=382 reads=24008/24007/24007/24007/24007
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>

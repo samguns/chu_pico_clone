@@ -121,6 +121,35 @@ uint16_t mpr121_touched(uint8_t addr)
     return touched;
 }
 
+#ifdef CHU_NATIVE
+uint8_t mpr121_touch_low(uint8_t addr)
+{
+    return read_reg(addr, MPR121_TOUCH_STATUS_REG);
+}
+
+uint8_t mpr121_baseline_one(uint8_t addr, unsigned index)
+{
+    return read_reg(addr, 0x1e + index);
+}
+
+uint16_t mpr121_filtered_one(uint8_t addr, unsigned index)
+{
+    uint16_t value;
+    mpr121_read_many16(addr, MPR121_ELECTRODE_FILTERED_DATA_REG + index * 2, &value, 1);
+    return value;
+}
+#endif
+
+void mpr121_baseline_group(uint8_t addr, unsigned first, uint8_t *out)
+{
+    bus_read(&devices[addr - MPR121_ADDR], addr, 0x1e + first, out, 4);
+}
+
+void mpr121_group(uint8_t addr, unsigned first, uint16_t *raw)
+{
+    mpr121_read_many16(addr, MPR121_ELECTRODE_FILTERED_DATA_REG + first * 2, raw, 4);
+}
+
 void mpr121_raw(uint8_t addr, uint16_t *raw, int num)
 {
     mpr121_read_many16(addr, MPR121_ELECTRODE_FILTERED_DATA_REG, raw, num);

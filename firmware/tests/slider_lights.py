@@ -21,6 +21,17 @@ int main(void) {
         }
         data[1+j]=0;
     }
+    for(int level=0;level<256;level++) {
+        data[0]=level;
+        for(int base=0;base<256;base+=93) {
+            for(int i=0;i<93;i++) data[1+i]=(base+i)&255;
+            size_t len=sega_encode(2,data,94,wire,517);
+            for(size_t i=0;i<len;i++) sega_receive(&s,wire[i],100,touch);
+            for(int i=0;i<93;i++)
+                assert(s.lamps.brg[i]==data[1+i]*(level>63?63:level)/63);
+        }
+    }
+    for(int i=0;i<94;i++) data[i]=0;
     s.next=12000;
     size_t n=sega_encode(5,data,94,wire,517);
     for(size_t i=0;i<n;i++) sega_receive(&s,wire[i],12000,touch);

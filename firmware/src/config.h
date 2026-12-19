@@ -47,6 +47,15 @@ typedef struct __attribute__((packed)) {
         uint16_t base[6];
         uint8_t trigger[6];
     } ir;
+#ifdef CHU_NATIVE
+    struct __attribute__((packed)) {
+        uint8_t version;
+        int8_t trim_mm[5];
+        uint16_t base[32];
+        uint8_t noise[32], gain[32];
+        uint8_t calibrated;
+    } tuning;
+#endif
 } chu_cfg_t;
 
 typedef struct {

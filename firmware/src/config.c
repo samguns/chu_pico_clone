@@ -11,7 +11,11 @@
 
 chu_cfg_t *chu_cfg;
 
+_Static_assert(sizeof(chu_cfg_t) <= 252, "configuration must fit one flash page");
 static chu_cfg_t default_cfg = {
+#ifdef CHU_NATIVE
+    .tuning = { .version = 1, .gain = { [0 ... 31] = 8 } },
+#endif
     .colors = {
         .key_on_upper = 0x00FF00,
         .key_on_lower = 0xff0000,
@@ -53,6 +57,20 @@ chu_runtime_t chu_runtime = {0};
 
 static void config_loaded()
 {
+#ifdef CHU_NATIVE
+    // Old pages have no tuning record. Preserve every legacy field.
+    bool valid = chu_cfg->tuning.version == 1 && chu_cfg->tuning.calibrated <= 1;
+    for (unsigned i = 0; i < 32; i++) {
+        if (!chu_cfg->tuning.gain[i] || chu_cfg->tuning.base[i] > 1023 ||
+            (chu_cfg->tuning.calibrated && (!chu_cfg->tuning.base[i] || !chu_cfg->tuning.noise[i])))
+            valid = false;
+    }
+    for (unsigned i = 0; i < 5; i++) {
+        int trim = chu_cfg->tuning.trim_mm[i];
+        if (trim < -100 || trim > 100) valid = false;
+    }
+    if (!valid) chu_cfg->tuning = default_cfg.tuning;
+#endif
     if ((chu_cfg->tof.offset < 40) ||
         (chu_cfg->tof.pitch < 4) || (chu_cfg->tof.pitch > 50)) {
         chu_cfg->tof = default_cfg.tof;

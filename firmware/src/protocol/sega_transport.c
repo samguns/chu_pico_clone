@@ -25,6 +25,19 @@ static struct {
 } lights;
 static slider_lamps staging;
 static unsigned parts;
+#ifdef BOARD_TOUCH_PAD
+static bool mirror_hid = true;
+#endif
+
+bool native_rx_pending(void)
+{
+    return mode != REDBOARD && tud_cdc_n_available(SLIDER_CDC);
+}
+
+bool native_diagnostics(void)
+{
+    return session.diagnostics;
+}
 
 void native_init(void)
 {
@@ -74,6 +87,22 @@ bool native_hid_ground(void)
 void native_command(int argc, char **argv)
 {
     static const char *names[] = {"redboard", "native", "hybrid"};
+#ifdef BOARD_TOUCH_PAD
+    if (argc == 2 && !strcmp(argv[0], "mirror") &&
+        (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        mirror_hid = !strcmp(argv[1], "on");
+        parts = 0; // Never combine halves received with different orientations.
+        printf("slider mirror %s\n", argv[1]);
+        return;
+    }
+#endif
+    if (argc == 2 && !strcmp(argv[0], "diag") &&
+        (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        disconnect();
+        session.diagnostics = !strcmp(argv[1], "on");
+        printf("experimental diagnostics=%d\n", session.diagnostics);
+        return;
+    }
     if (argc == 2 && !strcmp(argv[0], "mode")) {
         for (unsigned i = 0; i < sizeof names / sizeof names[0]; i++) {
             if (!strcmp(names[i], argv[1])) {
@@ -86,12 +115,15 @@ void native_command(int argc, char **argv)
         }
     }
     if (argc && !(argc == 1 && !strcmp(argv[0], "status"))) {
-        puts("slider mode redboard|native|hybrid or slider status");
+        puts("slider mode redboard|native|hybrid or slider status or slider diag on|off");
         return;
     }
-    printf("slider %s DTR=%d stream=%d queue=%u checksum=%lu escape=%lu "
+#ifdef BOARD_TOUCH_PAD
+    printf("slider mirror %s\n", mirror_hid ? "on" : "off");
+#endif
+    printf("slider %s diag=%d DTR=%d stream=%d queue=%u checksum=%lu escape=%lu "
            "timeout=%lu length=%lu unknown=%lu pressure=%lu merged=%lu dropped=%lu\n",
-           names[mode], tud_cdc_n_connected(SLIDER_CDC), session.next != 0, session.count,
+           names[mode], session.diagnostics, tud_cdc_n_connected(SLIDER_CDC), session.next != 0, session.count,
            session.rx.bad_sum, session.rx.bad_escape, session.rx.timeouts, session.bad_length,
            session.unknown, session.pressure, session.merged, session.dropped);
 }
@@ -108,22 +140,37 @@ void native_task(void)
     }
     connected = true;
     uint64_t now = time_us_64();
-    uint8_t keys[SLIDER_KEYS];
-    for (unsigned i = 0; i < SLIDER_KEYS; i++) keys[i] = slider_touched(i);
-
-    uint64_t until = session.lamps.until;
-    // Do not pull another byte from TinyUSB when the response queue is full.
-    for (unsigned i = 0; i < CDC_BUDGET && tud_cdc_n_available(SLIDER_CDC); i++) {
-        if (session.count == RESPONSE_LIMIT) {
-            session.pressure++;
-            break;
+    unsigned available = tud_cdc_n_available(SLIDER_CDC);
+    if (available || (session.next && now >= session.next)) {
+        uint8_t keys[SLIDER_KEYS];
+        session.strengths = true;
+        for (unsigned i = 0; i < SLIDER_KEYS; i++) {
+            keys[i] = slider_strength(i);
+            if (session.diagnostics) session.raw[i] = slider_filtered(i);
         }
-        uint8_t b;
-        if (!tud_cdc_n_read(SLIDER_CDC, &b, 1)) break;
-        sega_receive(&session, b, now, keys);
+
+        uint64_t until = session.lamps.until;
+        unsigned remaining = available < CDC_BUDGET ? available : CDC_BUDGET;
+        while (remaining) {
+            unsigned slots = RESPONSE_LIMIT - session.count;
+            if (!slots) {
+                session.pressure++;
+                break;
+            }
+            // A partial frame can complete on byte one. Each later reply
+            // needs at least sync, command, length and checksum. Leave any
+            // excess bytes in TinyUSB so a full queue never loses a command.
+            enum { MIN_FRAME = 4 };
+            uint8_t batch[MIN_FRAME * RESPONSE_LIMIT];
+            unsigned limit = (session.rx.pos ? 1 : MIN_FRAME) + MIN_FRAME * (slots - 1);
+            unsigned n = tud_cdc_n_read(SLIDER_CDC, batch, remaining < limit ? remaining : limit);
+            if (!n) break;
+            remaining -= n;
+            for (unsigned i = 0; i < n; i++) sega_receive(&session, batch[i], now, keys);
+        }
+        if (until != session.lamps.until) publish();
+        sega_tick(&session, now, keys);
     }
-    if (until != session.lamps.until) publish();
-    sega_tick(&session, now, keys);
     const uint8_t *data;
     size_t n = sega_peek(&session, &data);
     if (!n) return;
@@ -157,7 +204,15 @@ void native_hid_lights(unsigned first, const uint8_t *brg, size_t count)
     else if (first == 0 && count == 16) parts |= FIRST_HALF;
     else if (first == 16 && count == 15) parts |= SECOND_HALF;
     else return;
-    memcpy(staging.brg + 3 * first, brg, count * 3);
+    // Mirror the entire RedBoard strip, not each 16/15 report separately.
+    // Tower, serial and locally rendered colors use their original coordinates.
+    for (unsigned i = 0; i < count; i++) {
+        unsigned pixel = first + i;
+#ifdef BOARD_TOUCH_PAD
+        if (mirror_hid) pixel = SLIDER_LEDS - 1 - pixel;
+#endif
+        memcpy(staging.brg + 3 * pixel, brg + 3 * i, 3);
+    }
     staging.until = now + LIGHT_HOLD_US;
     if (parts == COMPLETE) {
         critical_section_enter_blocking(&lock);

@@ -1,0 +1,41 @@
+all R
+all G
+all B
+black
+0
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+odd gaps
+off
+slider status
+slider mirror on
+slider redboard diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>

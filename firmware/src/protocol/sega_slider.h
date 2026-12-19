@@ -17,12 +17,15 @@ typedef struct {
 } slider_lamps;
 
 typedef struct {
-    uint8_t bytes[1 + 2 * (SLIDER_KEYS + 3)];
+    uint8_t bytes[1 + 2 * (2 * SLIDER_KEYS + 3)];
     size_t len, offset;
 } slider_packet;
 
 typedef struct {
     sega_decoder rx;
+    bool diagnostics, strengths;
+    uint16_t raw[SLIDER_KEYS], offset;
+    uint8_t shift, stream;
     uint64_t next;
     slider_lamps lamps;
     slider_packet replies[RESPONSE_LIMIT], periodic;

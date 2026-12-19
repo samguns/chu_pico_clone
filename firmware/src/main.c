@@ -96,16 +96,21 @@ static inline bool ground_key(unsigned key)
 
 static void gen_joy_report()
 {
+#if defined(CHU_NATIVE) && defined(BOARD_TOUCH_PAD)
+    hid_joy.axis = native_hid_ground() ? slider_keys() : 0;
+#else
     hid_joy.axis = 0;
-    for (int i = 0; i < 16; i++) {
-        if (ground_key(i * 2)) {
-            hid_joy.axis |= 1u << (30 - i * 2);
-        }
-        if (ground_key(i * 2 + 1)) {
-            hid_joy.axis |= 1u << (31 - i * 2);
-        }
-
+    for (unsigned key = 0; key < 32; key++) {
+        // RedBoard maps bit n directly to cell n+1. On touch_pad this
+        // matches the PCB key order. Legacy boards reverse column pairs.
+#ifdef BOARD_TOUCH_PAD
+        unsigned bit = key;
+#else
+        unsigned bit = key ^ 30u;
+#endif
+        if (ground_key(key)) hid_joy.axis |= 1u << bit;
     }
+#endif
     hid_joy.axis ^= 0x80808080; // some magic number from CrazyRedMachine
     uint16_t airmap = air_bitmap();
 
@@ -152,11 +157,34 @@ static void hid_lights(unsigned first, const uint8_t *data, unsigned count)
 #endif
 }
 
+#ifdef CHU_NATIVE
+typedef struct {
+    uint32_t keys, aime;
+    uint8_t air[AIR_COUNT], level;
+} render_input;
+static critical_section_t render_lock;
+static render_input published;
+
+static void publish_inputs(void)
+{
+    render_input next = { .aime = aime_led_color(), .level = chu_cfg->style.level };
+    next.keys = slider_keys();
+    for (unsigned i = 0; i < AIR_COUNT; i++) next.air[i] = air_tof_value(i);
+    critical_section_enter_blocking(&render_lock);
+    published = next;
+    critical_section_exit(&render_lock);
+}
+#endif
+
 static void run_lights()
 {
     uint64_t now = time_us_64();
 
 #ifdef CHU_NATIVE
+    critical_section_enter_blocking(&render_lock);
+    render_input input = published;
+    critical_section_exit(&render_lock);
+    rgb_frame_level(input.level);
     if (!native_render(now)) {
 #else
     if (now - last_hid_time >= 1000000) {
@@ -164,7 +192,11 @@ static void run_lights()
         const uint32_t colors[] = {0x000000, 0x0000ff, 0xff0000, 0xffff00,
                                 0x00ff00, 0x00ffff, 0xffffff};
         for (int i = 0; i < air_tof_num(); i++) {
+#ifdef CHU_NATIVE
+            int d = input.air[i];
+#else
             int d = air_tof_value(i);
+#endif
             rgb_set_color(31 + i, colors[d]);
         }
 
@@ -174,13 +206,22 @@ static void run_lights()
         }
 
         for (int i = 0; i < 16; i++) {
+#ifdef CHU_NATIVE
+            bool r = input.keys & (1u << (i * 2));
+            bool g = input.keys & (2u << (i * 2));
+#else
             bool r = slider_touched(i * 2);
             bool g = slider_touched(i * 2 + 1);
+#endif
             rgb_set_color(30 - i * 2, rgb32(r ? 80 : 0, g ? 80 : 0, 0, false));
         }
     }
 
+#ifdef CHU_NATIVE
+    uint32_t aime_color = input.aime;
+#else
     uint32_t aime_color = aime_led_color();
+#endif
     if (aime_color > 0) {
         uint8_t r = aime_color >> 16;
         uint8_t g = aime_color >> 8;
@@ -215,7 +256,11 @@ bool reader_select(void)
 static void aime_run()
 {
     if (tud_cdc_n_available(aime_intf) && reader_select()) {
+#ifdef CHU_NATIVE
+        uint8_t buf[8]; // Bound CDC work per scan, leave remaining bytes queued.
+#else
         uint8_t buf[32];
+#endif
         uint32_t count = tud_cdc_n_read(aime_intf, buf, sizeof(buf));
 
         for (int i = 0; i < count; i++) {
@@ -227,6 +272,9 @@ static void aime_run()
 static mutex_t core1_io_lock;
 static void core1_loop()
 {
+#ifdef CHU_NATIVE
+    multicore_lockout_victim_init();
+#endif
     while (1) {
         if (mutex_try_enter(&core1_io_lock, NULL)) {
             run_lights();
@@ -246,8 +294,10 @@ static void core0_loop()
         tud_task();
 
         cli_run();
+#ifndef CHU_NATIVE
         aime_run();
-    
+#endif
+
         save_loop();
         cli_fps_count(0);
 
@@ -258,11 +308,16 @@ static void core0_loop()
         loop_stats.touch_us += touch_end - scan_start;
         loop_stats.air_us += time_us_64() - touch_end;
 
-        gen_joy_report();
-        gen_nkro_report();
+        if (chu_cfg->hid.joy) gen_joy_report();
+        if (chu_cfg->hid.nkro) gen_nkro_report();
         report_usb_hid();
 #ifdef CHU_NATIVE
         native_task();
+        publish_inputs();
+        if (tud_cdc_n_available(aime_intf)) {
+            aime_run();
+            tud_task();
+        }
 #endif
 
         next_frame += 1000;
@@ -282,6 +337,7 @@ void init()
     set_sys_clock_khz(150000, true);
     board_init();
 #ifdef CHU_NATIVE
+    critical_section_init(&render_lock);
     native_init();
 #endif
     tusb_init();

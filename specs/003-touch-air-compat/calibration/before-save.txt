@@ -1,0 +1,125 @@
+slider status
+slider mirror on
+slider redboard diag=0 DTR=0 stream=0 queue=0 checksum=0 escape=0 timeout=0 length=0 unknown=0 pressure=0 merged=0 dropped=0
+chu_pico>
+tune show
+analog=0 calibrated=0 rounds=0
+air0=0 mm
+air1=0 mm
+air2=0 mm
+air3=0 mm
+air4=0 mm
+0 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+1 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+2 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+3 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+4 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+5 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+6 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+7 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+8 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+9 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+10 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+11 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+12 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+13 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+14 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+15 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+16 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+17 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+18 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+19 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+20 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+21 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+22 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+23 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+24 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+25 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+26 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+27 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+28 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+29 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+30 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+31 idle=0 base=0 raw=0 delta=0 noise=0 gain=8 out=0 touched=0
+chu_pico>
+health
+I2C=400000Hz frames=3961024 overruns=789 period_us=1000 max=186357 work_us=859 max=186355
+avg_us touch=405 air=382 reads=1584411/1584410/1584410/1584409/1584407
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>
+health reset
+chu_pico>
+tune calibrate
+chu_pico>
+Save requested.
+Calibration complete
+
+Program Flash 4 ca34cafe
+
+health
+I2C=400000Hz frames=6962 overruns=258 period_us=1000 max=13877 work_us=868 max=13874
+avg_us touch=418 air=382 reads=2785/2784/2785/2785/2785
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/11
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/11
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/1
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>
+tune show
+analog=0 calibrated=1 rounds=0
+air0=0 mm
+air1=0 mm
+air2=0 mm
+air3=0 mm
+air4=0 mm
+0 idle=871 base=868 raw=875 delta=-7 noise=14 gain=8 out=0 touched=0
+1 idle=890 base=888 raw=891 delta=-3 noise=14 gain=8 out=0 touched=0
+2 idle=886 base=884 raw=887 delta=-3 noise=12 gain=8 out=0 touched=0
+3 idle=888 base=888 raw=889 delta=-1 noise=20 gain=8 out=0 touched=0
+4 idle=885 base=884 raw=887 delta=-3 noise=14 gain=8 out=0 touched=0
+5 idle=888 base=888 raw=890 delta=-2 noise=14 gain=8 out=0 touched=0
+6 idle=884 base=884 raw=886 delta=-2 noise=14 gain=8 out=0 touched=0
+7 idle=886 base=884 raw=885 delta=-1 noise=16 gain=8 out=0 touched=0
+8 idle=872 base=872 raw=875 delta=-3 noise=13 gain=8 out=0 touched=0
+9 idle=884 base=880 raw=885 delta=-5 noise=15 gain=8 out=0 touched=0
+10 idle=875 base=872 raw=875 delta=-3 noise=13 gain=8 out=0 touched=0
+11 idle=868 base=868 raw=869 delta=-1 noise=15 gain=8 out=0 touched=0
+12 idle=895 base=892 raw=896 delta=-4 noise=11 gain=8 out=0 touched=0
+13 idle=904 base=900 raw=905 delta=-5 noise=10 gain=8 out=0 touched=0
+14 idle=886 base=884 raw=886 delta=-2 noise=11 gain=8 out=0 touched=0
+15 idle=903 base=904 raw=903 delta=1 noise=11 gain=8 out=0 touched=0
+16 idle=905 base=904 raw=906 delta=-2 noise=12 gain=8 out=0 touched=0
+17 idle=899 base=900 raw=901 delta=-1 noise=12 gain=8 out=0 touched=0
+18 idle=905 base=904 raw=906 delta=-2 noise=11 gain=8 out=0 touched=0
+19 idle=898 base=896 raw=897 delta=-1 noise=14 gain=8 out=0 touched=0
+20 idle=895 base=892 raw=896 delta=-4 noise=5 gain=8 out=0 touched=0
+21 idle=898 base=896 raw=903 delta=-7 noise=9 gain=8 out=0 touched=0
+22 idle=900 base=896 raw=901 delta=-5 noise=7 gain=8 out=0 touched=0
+23 idle=896 base=892 raw=900 delta=-8 noise=8 gain=8 out=0 touched=0
+24 idle=885 base=892 raw=876 delta=16 noise=21 gain=8 out=0 touched=0
+25 idle=896 base=900 raw=891 delta=9 noise=24 gain=8 out=0 touched=0
+26 idle=886 base=892 raw=878 delta=14 noise=20 gain=8 out=0 touched=0
+27 idle=897 base=904 raw=892 delta=12 noise=19 gain=8 out=0 touched=0
+28 idle=899 base=900 raw=893 delta=7 noise=19 gain=8 out=0 touched=0
+29 idle=887 base=892 raw=880 delta=12 noise=21 gain=8 out=0 touched=0
+30 idle=880 base=884 raw=874 delta=10 noise=21 gain=8 out=0 touched=0
+31 idle=870 base=860 raw=862 delta=-2 noise=23 gain=8 out=0 touched=0
+chu_pico>

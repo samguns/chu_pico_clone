@@ -17,6 +17,8 @@ typedef unsigned uint;
 #define PICO_ERROR_TIMEOUT -2
 #define GPIO_FUNC_I2C 1
 #define GPIO_OUT 1
+#define GPIO_IN 0
+#define gpio_get(x) 1
 #define static_assert _Static_assert
 #define count_of(x) (sizeof(x)/sizeof((x)[0]))
 #define gpio_init(x) ((void)0)
@@ -43,7 +45,9 @@ test = r'''
 #include "slider.h"
 #include "air.h"
 #include "i2c_hub.h"
+#ifndef BOARD_TOUCH_PAD
 #include "vl53l0x.h"
+#endif
 uint64_t ticks;
 device_stats_t devices[DEVICE_COUNT];
 loop_stats_t loop_stats;
@@ -52,6 +56,14 @@ static chu_cfg_t cfg;
 chu_cfg_t *chu_cfg = &cfg;
 chu_runtime_t chu_runtime;
 static int fault, writes, reads, selected;
+#ifdef CHU_NATIVE
+static int sample, saves;
+static uint32_t electrodes;
+static unsigned filtered_reads;
+void config_changed(void) { saves++; }
+bool native_diagnostics(void) { return false; }
+bool native_rx_pending(void) { return true; }
+#endif
 static uint8_t reg[128];
 int i2c_write_blocking_until(i2c_inst_t *p,uint8_t a,const uint8_t *b,int n,bool hold,uint64_t end) {
     assert(end>ticks);
@@ -59,7 +71,11 @@ int i2c_write_blocking_until(i2c_inst_t *p,uint8_t a,const uint8_t *b,int n,bool
         if(fault==4) return -1;
         selected=b[0];
     }
+#ifdef BOARD_TOUCH_PAD
+    assert(a!=0x29);
+#else
     if(a==0x29 && fault!=6) return -1;
+#endif
     if(a==0x40 && selected!=1 && fault!=8) return -1;
     if(a==0x5a) {
         writes++;
@@ -73,15 +89,44 @@ int i2c_read_blocking_until(i2c_inst_t *p,uint8_t a,uint8_t *b,int n,bool hold,u
     assert(end>ticks);
     memset(b,0,n);
     b[0]=reg[a]==0x5e ? 0x8c : 1;
+#ifdef CHU_NATIVE
+    if(sample && a>=0x5a && a<=0x5c) {
+        if(reg[a]==0) b[0]=(a==0x5a && sample==590);
+        if(reg[a]==0 && sample==599) {
+            uint32_t bits=electrodes >> (12*(a-0x5a));
+            b[0]=bits;
+            if(n==2) b[1]=(bits>>8)&15;
+        }
+        if(reg[a]==0 && sample==550) {
+            b[0]=255;
+            if(n==2 && a!=0x5c) b[1]=15;
+        }
+        if(n==1 && reg[a]>=0x1e && reg[a]<0x2a) b[0]=150;
+        if(n==2 && reg[a]>=4 && reg[a]<0x1c) {
+            filtered_reads++;
+            unsigned value=sample+(a-0x5a)*12+(reg[a]-4)/2;
+            b[0]=value; b[1]=value>>8;
+        }
+        if(n==4) {
+            assert(reg[a]>=0x1e && reg[a]<=0x26);
+            memset(b,150,n);
+        }
+        if(n==8) for(int i=0;i<4;i++) {
+            unsigned value=sample+(a-0x5a)*12+(reg[a]-4)/2+i;
+            b[2*i]=value; b[2*i+1]=value>>8;
+        }
+    }
+#endif
     if(a==0x40) {
         reads++;
         b[0]=32;
         if(fault==7) return n-1;
     }
-    if(a==0x29) {
-        if(reg[a]==RESULT_INTERRUPT_STATUS) b[0]=0;
-        else b[0]=0xee;
-    }
+#ifdef BOARD_TOUCH_PAD
+    assert(a!=0x29);
+#else
+    if(a==0x29) b[0]=reg[a]==RESULT_INTERRUPT_STATUS ? 0 : 0xee;
+#endif
     if(a==0x5a && fault==3) return n-1;
     if(a==0x5a && fault==5) return PICO_ERROR_TIMEOUT;
     return n;
@@ -92,6 +137,56 @@ int main(void) {
     assert(loop_stats.bus_hz==(MAIN_CHAIN_ONLY ? 400000 : 620000));
     slider_update(); air_update();
     assert(slider_touched(10) && air_bitmap());
+#ifdef CHU_NATIVE
+    char *cal[]={"calibrate"}, *analog[]={"analog"}, *binary[]={"binary"};
+    char *gain[]={"gain","10","9"}, *trim[]={"air","0","-15"};
+    sample=599;
+    for(unsigned i=0;i<32;i++) {
+        electrodes=1u<<slider_electrode(i);
+        slider_update();
+        assert(slider_keys()==(1u<<i));
+        slider_update();
+        assert(slider_keys()==(1u<<i));
+    }
+    sample=600;
+    tuning_command(1,cal);
+    for(int i=0;i<256;i++) slider_update();
+    assert(saves==1 && cfg.tuning.calibrated);
+    for(unsigned i=0;i<32;i++) assert(slider_filtered(i)==600+slider_electrode(i));
+    tuning_command(3,gain);
+    tuning_command(3,trim);
+    assert(cfg.tuning.trim_mm[0]==-15 && !cfg.tuning.trim_mm[1]);
+    cfg.tuning.trim_mm[0]=0;
+    tuning_command(1,analog);
+    sample=590;
+    slider_update();
+    assert(slider_strength(10)==0); // Baseline first, no stale strength.
+    slider_update();
+    assert(slider_strength(10)==81);
+    unsigned before_refresh=filtered_reads;
+    for(int i=0;i<9;i++) slider_update();
+    assert(filtered_reads==before_refresh);
+    slider_update();
+    assert(filtered_reads==before_refresh+1);
+    assert(slider_strength(10)==81);
+    assert(slider_strength(11)==0); // Same group, below baseline but not touched.
+    sample=589;
+    slider_update();
+    assert(slider_strength(10)==0);
+    memset(cfg.tuning.gain,8,sizeof cfg.tuning.gain);
+    sample=550;
+    for(int i=0;i<64;i++) slider_update();
+    for(int i=0;i<32;i++) assert(slider_strength(i)>0);
+    sample=589;
+    slider_update();
+    for(int i=0;i<32;i++) assert(slider_strength(i)==0);
+    sample=0;
+    tuning_command(1,cal);
+    slider_update();
+    assert(saves==3 && cfg.tuning.base[0]==600);
+    tuning_command(1,binary);
+    assert(slider_strength(10)==128);
+#endif
     for(int f=1;f<=5;f++) for(int i=0;i<10;i++) {
         fault=f;
         int before=reads;
@@ -145,12 +240,14 @@ int main(void) {
     }
     fault=4; air_update();
     assert(!air_bitmap());
+#ifndef BOARD_TOUCH_PAD
     fault=6;
     device_begin(&devices[AIR_BASE]);
     vl53l0x_start_continuous(0);
     ticks+=201000;
     assert(readRangeContinuousMillimeters(0)==0 && devices[AIR_BASE].failed);
     assert(!vl53l0x_is_present(-1));
+#endif
     loop_record(0,100,1000);
     loop_record(1000,4500,2000);
     handle_health(0,NULL);
@@ -167,25 +264,63 @@ with tempfile.TemporaryDirectory() as temp:
     (root / "mock.h").write_text(sdk)
     for header in ("gpio", "adc", "i2c", "timer", "pio"):
         (root / "hardware" / (header + ".h")).write_text('#include "mock.h"\n')
-    def run(code, sources, pad=True):
+    def run(code, sources, pad=True, native=False):
         (root / "test.c").write_text(code)
         exe = root / "test.exe"
         subprocess.run(["gcc", "-std=c11", "-DBOARD_CHU_PICO",
+                        *(["-DCHU_NATIVE"] if native else []),
                         *(["-DBOARD_TOUCH_PAD"] if pad else []),
                         "-I", str(root), "-I", str(src), str(root / "test.c"),
                         *[str(src / name) for name in sources], "-o", str(exe)], check=True)
         result = subprocess.run([str(exe)], check=True, timeout=10, stdout=subprocess.PIPE, text=True)
-        if sources[0] == "slider.c":
+        if sources and sources[0] == "slider.c":
             expected = 400000 if pad else 620000
             assert f"I2C={expected}Hz frames=2 overruns=1" in result.stdout
             assert "MPR5A online errors=40 recoveries=40" in result.stdout
             assert "1/35/35" in result.stdout
-        print("touch_pad" if pad else "legacy", result.stdout.splitlines()[-1])
+        print("native" if native else "standard", "touch_pad" if pad else "legacy", result.stdout.splitlines()[-1])
+    run(r"""
+#include "mock.h"
+#undef gpio_get
+#undef gpio_set_dir
+static int pulses, released_after, held, stops;
+static bool scl_low, sda_low;
+#define gpio_get(pin) ((pin)==I2C_SCL ? !held && !scl_low : !sda_low && pulses>=released_after)
+#define gpio_set_dir(pin,out) do { \
+    if ((pin)==I2C_SCL) { \
+        if(scl_low && !(out) && !sda_low) pulses++; \
+        scl_low=(out); \
+    } else { \
+        if(sda_low && !(out) && !scl_low) stops++; \
+        sda_low=(out); \
+    } \
+} while(0)
+#include "bus.h"
+uint64_t ticks;
+int main(void) {
+    bus_release_at_boot();
+    assert(!pulses && !stops);
+    released_after=4; held=1;
+    bus_release_at_boot();
+    assert(!pulses && !stops);
+    held=0;
+    bus_release_at_boot();
+    assert(pulses==4 && stops==1 && !sda_low && !scl_low);
+    pulses=stops=0; released_after=12;
+    bus_release_at_boot();
+    assert(pulses==9 && stops==1 && !sda_low && !scl_low);
+    puts("PASS: idle, clock stretch, SDA release and bounded bus clear");
+}
+""", [])
     commands = (src / "commands.c").read_text()
     health = commands[commands.index("static void show_distribution"):commands.index("void commands_init")]
     test = test.replace("int main(void)", health + "int main(void)")
     for pad in (False, True):
-        run(test, ["slider.c", "mpr121.c", "air.c", "vl53l0x.c"], pad)
+        for native in (False, True):
+            sources = ["slider.c", "mpr121.c", "air.c"]
+            if not pad:
+                sources.append("vl53l0x.c")
+            run(test, sources, pad, native)
     (root / "ws2812.pio.h").write_text("""
 #define pio0 0
 #define pio_add_program(p,x) 0
@@ -261,3 +396,44 @@ int main(void) {
 """
     for pad in (False, True):
         run(lights, ["rgb.c", "lzfx.c"], pad)
+
+    (root / "hardware/dma.h").write_text(r"""
+#undef pio0
+static struct { uint32_t txf[4]; } fake_pio;
+#define pio0 (&fake_pio)
+#define pio_sm_put_blocking(p,s,w) assert(0)
+typedef int dma_channel_config;
+#define dma_claim_unused_channel(x) 0
+#define dma_channel_get_default_config(x) 0
+#define channel_config_set_transfer_data_size(...) ((void)0)
+#define channel_config_set_read_increment(...) ((void)0)
+#define channel_config_set_write_increment(...) ((void)0)
+#define channel_config_set_dreq(...) ((void)0)
+#define dma_channel_configure(...) ((void)0)
+extern bool busy;
+#define dma_channel_is_busy(x) busy
+void dma_channel_transfer_from_buffer_now(int, const uint32_t*, unsigned);
+""")
+    run(r"""
+#include "mock.h"
+#include "rgb.h"
+uint64_t ticks=5000;
+bool busy;
+unsigned transfers;
+void pio_sm_put_blocking(int p,int sm,uint32_t word) {assert(0);}
+void dma_channel_transfer_from_buffer_now(int ch,const uint32_t *data,unsigned n) {
+    assert(n==31 && !busy);
+    for(unsigned i=0;i<n;i++) assert(data[i]==(31-i)*256);
+    transfers++;
+}
+int main(void) {
+    rgb_init();
+    uint32_t pixels[31];
+    for(unsigned i=0;i<31;i++) pixels[i]=i+1;
+    rgb_set_colors(pixels,0,31);
+    rgb_update(); assert(transfers==1);
+    busy=true; ticks+=5000; rgb_update(); assert(transfers==1);
+    busy=false; ticks+=5000; rgb_update(); assert(transfers==2);
+    puts("PASS: DMA order, busy skip and resume");
+}
+""", ["rgb.c"], native=True)

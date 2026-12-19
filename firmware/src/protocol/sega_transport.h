@@ -1,6 +1,8 @@
 #pragma once
 #include "sega_slider.h"
 
+bool native_diagnostics(void);
+bool native_rx_pending(void);
 void native_init(void);
 void native_task(void);
 void native_command(int argc, char **argv);
