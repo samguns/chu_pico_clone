@@ -2,10 +2,11 @@
 Production/PCB/*/*
 
 # Local protocol archive, notes and firmware images
-/CHUNITHM_protocol_CN.zip
-/doc/CHUNITHM_Native_Roadmap_CN.md
+*.zip
+*Roadmap_CN.md
 /firmware/chu_pico.uf2
 /firmware/chu_pico.uf2.bak
-/firmware/chu_pico_clone_vs_upstream_optimizations.md
 /firmware/chu_pico_mapping_fixed.uf2
-/firmware/touch_tuning_guide.md
+
+# Python host tests and replay tools
+__pycache__/

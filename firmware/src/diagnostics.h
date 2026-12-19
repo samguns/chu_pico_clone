@@ -16,7 +16,7 @@ extern loop_stats_t loop_stats;
 
 // Bucket 0..99 holds 100 us intervals, bucket 100 is >= 10 ms.
 typedef struct {
-    uint32_t work[101], period[101];
+    uint32_t work[101], period[101], jitter[101];
 } loop_histogram_t;
 extern loop_histogram_t loop_histogram;
 
@@ -44,6 +44,8 @@ static inline void loop_record(uint64_t start, uint64_t end, uint64_t deadline)
     if (s->frames) {
         s->period = start - s->previous;
         loop_histogram.period[time_bucket(s->period)]++;
+        uint32_t jitter = s->period > 1000 ? s->period - 1000 : 1000 - s->period;
+        loop_histogram.jitter[time_bucket(jitter)]++;
         if (s->period > s->max_period) s->max_period = s->period;
     }
     s->previous = start;

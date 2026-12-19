@@ -21,6 +21,12 @@ static inline unsigned slider_electrode(unsigned key)
     return indices[key];
 }
 
+void tuning_command(int argc, char **argv);
+uint8_t slider_strength(unsigned key);
+#ifdef CHU_NATIVE
+uint32_t slider_keys(void);
+#endif
+uint16_t slider_filtered(unsigned key);
 void slider_init();
 void slider_update();
 bool slider_touched(unsigned key);

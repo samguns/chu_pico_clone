@@ -1,0 +1,44 @@
+chu_pico_touch_pad c03da552d86492d9c5e3292ed07a76876b97c01af502d8bb6e7b9f485c77e811 {'5': 'COM6', '3': 'COM7'}
+display
+[Colors]
+  Key upper: 00ff00, lower: ff0000, both: ff0000, off: 000000
+  Gap: 000000
+[Style]
+  Key: 0, Gap: 0, ToF: 0, Level: 128
+[ToF]
+  Offset: 80, Pitch: 20
+[IR]
+  Enabled: OFF
+  Base: 3800 3800 3800 3800 3800 3800
+  Trigger: 20% 20% 20% 20% 20% 20%
+[Sense]
+  Filter: 0, 1, 0
+  Sensitivity (global: +0):
+    | 1| 2| 3| 4| 5| 6| 7| 8| 9|10|11|12|13|14|15|16|
+  ---------------------------------------------------
+  A |+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|
+  B |+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|+0|
+  Debounce (touch, release): 1, 2
+[HID]
+  Joy: on, NKRO: off.
+[AIME]
+   NFC Module: PN532
+  Virtual AIC: ON
+         Mode: 0
+chu_pico>
+health
+I2C=400000Hz frames=4656 overruns=8 period_us=1000 max=70345 work_us=936 max=70327
+avg_us touch=406 air=388 reads=1864/1863/1863/1861/1860
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>

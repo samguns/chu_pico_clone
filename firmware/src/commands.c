@@ -581,6 +581,7 @@ static void handle_health(int argc, char *argv[])
     }
     show_distribution("work", loop_histogram.work);
     show_distribution("period", loop_histogram.period);
+    show_distribution("abs(period-1ms)", loop_histogram.jitter);
     const char *names[] = {"MPR5A","MPR5B","MPR5C","CN1","CN2","CN3","CN4","CN5","MUX"};
     for (int i = 0; i < DEVICE_COUNT; i++) {
         device_stats_t d = devices[i];
@@ -593,6 +594,7 @@ static void handle_health(int argc, char *argv[])
 void commands_init()
 {
 #ifdef CHU_NATIVE
+    cli_register("tune", tuning_command, "Touch calibration and AIR trims.");
     cli_register("slider", native_command, "Slider mode or status.");
 #endif
     cli_register("health", handle_health, "Show I2C and timing; health reset clears timing.");

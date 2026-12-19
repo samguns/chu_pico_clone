@@ -1,0 +1,38 @@
+health
+I2C=400000Hz frames=65881 overruns=6 period_us=1000 max=86421 work_us=864 max=86419
+avg_us touch=405 air=382 reads=26352/26352/26353/26353/26352
+work P50/P95/P99 (100us bins, 100=10ms+): 8/9/9
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>
+0x32 True 0.003109900000026755
+0x40 True 0.01261839999995118
+0x42 True 0.07250990000000002
+health reset
+chu_pico>
+elapsed 5.000145800000041
+health
+I2C=400000Hz frames=5009 overruns=1 period_us=1000 max=1826 work_us=861 max=1825
+avg_us touch=405 air=382 reads=2004/2003/2003/2004/2004
+work P50/P95/P99 (100us bins, 100=10ms+): 8/8/8
+period P50/P95/P99 (100us bins, 100=10ms+): 10/10/10
+abs(period-1ms) P50/P95/P99 (100us bins, 100=10ms+): 0/0/0
+MPR5A online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5B online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MPR5C online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN1 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN2 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN3 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN4 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+CN5 online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+MUX online errors=0 recoveries=0 missing=0 timeout=0 short=0 nack/io=0
+chu_pico>

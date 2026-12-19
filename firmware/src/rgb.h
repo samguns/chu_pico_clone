@@ -12,6 +12,7 @@
 
 #include "config.h"
 
+void rgb_frame_level(uint8_t level);
 void rgb_init();
 void rgb_update();
 

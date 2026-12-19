@@ -57,3 +57,27 @@
 - 当前 touch_pad UF2 SHA-256 为 5640BC33F38F1F497055F85421C6F484496B96A2FB7EB24D96AA07AFD3482464。上版另存 firmware/build/touch_pad_before_scheduling.uf2。当前旧板构建 SHA-256 为 BC666ADD825688FD2E95062624FD67DE65EEE3E57A349E526AF95EFBBCB22F69。
 - 同板 COM7，display 与原配置一致。约 60 秒从 41164 轮全部超期改善至 60015 轮仅 1 轮超期，最大周期 1934 us。触摸平均 405 us，AIR 平均 389 us。工作耗时 P50/P95/P99 均在 800～899 us，周期均在 1000～1099 us。CN1～5 各 24006 次，三颗触摸、五路测距和复用器零错误。
 - health 后紧邻的 fps 为 920。单独读取四次 Core 0 为 1001、997、1001、997。避免游戏时频繁打印长诊断。日志 firmware/build/scheduled-health-60s.txt 和 scheduled-fps.txt。两目标构建和三套主机测试通过，含 1000 轮逐路公平性与间隔检查。未测试实战手感、USB 端到端延迟或满载并发。
+
+
+## 2026-12-19 性能复测
+
+T015 的[同板对照](../003-touch-air-compat/performance/README.md)显示历史调度版与 RC7 空闲 60 秒分别扫描 60015 和 60018 次，各超期 1 次。历史配置并非受控的 001 前镜像，缺少 001 前同负载分位数。T012～T014 仍待实测，阶段保持开放。
+
+
+## 2026-12-19 实板功能验收（部分通过）
+
+同一块 touch_pad，Windows 11 26300。见 [T018 实板记录](../002-native-slider/verification.md) 和 [四个 UF2 的 SHA-256](../002-native-slider/board-rc7/session.txt)。
+
+- T012 已回退至 [touch_pad 双 CDC](../002-native-slider/board-rc7/chu_pico_touch_pad.txt)，再恢复 [RC7](../002-native-slider/board-rc7/chu_pico_touch_pad_native.txt)。两次 display 与回退前相同。CLI、PN532 命令和恢复后扫描通过。模拟校准标志为 0，无法证明非默认校准保留。未做实卡、快捷键和另一板型实测。
+- T013 两次启动 SDK 均报 400000 Hz，三颗 MPR、CN1～CN5、MUX 在线，错误为零。尚缺 GP17 波形、单路故障夹具、输入释放、健康通道和 USB 在故障期间的连续性、恢复时间与校准重放。串口 DTR 断开没有模拟传感器断开。
+- T014 已完成 [Native 和 Hybrid 逐灯指令回放](../002-native-slider/board-rc7/lights.txt)。未获得逐键物理触摸、逐灯照片、首尾方向、分隔位和纯色目视结果。也未在双 CDC 固件逐灯实测。
+
+
+### 2026-12-19 人工复测补充
+
+见 [T018 操作者在场记录及原始数据](../002-native-slider/verification.md)。T012 补测 PN532 实卡，无卡→有卡→无卡通过。T013 缺 GP17 测量设备和故障夹具，未带电拔插外设。T014 在本机 touch_pad RC7 完成 32/32 独立按下释放、31/31 灯位、三原色、分隔灯和方向目视验证，串口输入与灯光均从左起。上排第 4 列曾出现约 78 ms 相邻双触发，跟灯复测 6 次均命中目标列，操作者确认接触中线，同列双触发另记。未实测另一板型。
+
+
+## 2026-12-19 T012 记录补齐
+
+[四目标哈希](../003-touch-air-compat/RC12.sha256)、[双 CDC 与三 CDC 枚举及实卡](../002-native-slider/verification.md)、[现有校准断电重读](../003-touch-air-compat/calibration/after-power.txt) 和 [RC12 校准状态](../003-touch-air-compat/calibration/rc12-motion.txt) 已存档。硬件证据来自同一块 touch_pad 的分阶段测试，普通旧板仅做构建检查。T013、T015 仍未完整验收。
